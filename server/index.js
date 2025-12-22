@@ -11,6 +11,8 @@ const dishesRoute = require('./routes/dishes');
 app.use('/api/dishes', dishesRoute);
 const ordersRoute = require('./routes/orders');
 app.use('/api/orders', ordersRoute);
+const adminRoute = require('./routes/admin');
+app.use('/api/admin', adminRoute);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server started on ${PORT}`));

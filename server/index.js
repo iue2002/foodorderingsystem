@@ -9,6 +9,8 @@ const authRoute = require('./routes/auth');
 app.use('/api/auth', authRoute);
 const dishesRoute = require('./routes/dishes');
 app.use('/api/dishes', dishesRoute);
+const ordersRoute = require('./routes/orders');
+app.use('/api/orders', ordersRoute);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server started on ${PORT}`));

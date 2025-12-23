@@ -8,6 +8,11 @@ module.exports = (sequelize) => {
     image: { type: DataTypes.STRING(255), allowNull: true },
     description: { type: DataTypes.TEXT, allowNull: true },
     status: { type: DataTypes.TINYINT, defaultValue: 1 },
+    category_id: { type: DataTypes.INTEGER, allowNull: true },
+    stock: { type: DataTypes.INTEGER, defaultValue: 0 },
+    sales: { type: DataTypes.INTEGER, defaultValue: 0 },
+    available_from: { type: DataTypes.DATE, allowNull: true },
+    available_to: { type: DataTypes.DATE, allowNull: true },
     create_time: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
   }, {
     tableName: 'dish',

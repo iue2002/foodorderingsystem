@@ -13,6 +13,14 @@ const ordersRoute = require('./routes/orders');
 app.use('/api/orders', ordersRoute);
 const adminRoute = require('./routes/admin');
 app.use('/api/admin', adminRoute);
+const categoriesRoute = require('./routes/categories');
+app.use('/api/categories', categoriesRoute);
+const addressesRoute = require('./routes/addresses');
+app.use('/api/addresses', addressesRoute);
+const reviewsRoute = require('./routes/reviews');
+app.use('/api/reviews', reviewsRoute);
+const couponsRoute = require('./routes/coupons');
+app.use('/api/coupons', couponsRoute);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server started on ${PORT}`));

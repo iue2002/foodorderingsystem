@@ -8,7 +8,7 @@ router.post('/', auth, async (req, res) => {
   try {
     const userId = req.user && req.user.id;
     if (!userId) return res.status(401).json({ error: 'not authenticated' });
-    const { items } = req.body; // [{dishId, quantity}]
+    const { items, couponCode } = req.body; // [{dishId, quantity}], couponCode optional
     if (!items || !Array.isArray(items) || items.length === 0) return res.status(400).json({ error: 'items required' });
 
     // fetch dishes
@@ -30,16 +30,38 @@ router.post('/', auth, async (req, res) => {
       details.push({ dish_id: it.dishId, quantity: qty, price });
     }
 
-    // transaction: create order and details
+    // coupon handling (optional)
+    let coupon = null;
+    let discount = 0;
+    if (couponCode) {
+      const { Coupon } = require('../models');
+      coupon = await Coupon.findOne({ where: { code: couponCode } });
+      if (!coupon) return res.status(400).json({ error: 'invalid coupon' });
+      // check min amount
+      const min = Number(coupon.min_amount || 0);
+      const now = new Date();
+      if (Number(total) < min) return res.status(400).json({ error: 'coupon min amount not met' });
+      if (coupon.start_time && new Date(coupon.start_time) > now) return res.status(400).json({ error: 'coupon not active yet' });
+      if (coupon.end_time && new Date(coupon.end_time) < now) return res.status(400).json({ error: 'coupon expired' });
+      discount = Number(coupon.discount) || 0;
+      if (discount > total) discount = total;
+    }
+
+    // transaction: create order, details and coupon_usage if applicable
     const result = await sequelize.transaction(async (t) => {
-      const order = await Order.create({ user_id: userId, total_price: total }, { transaction: t });
+      const finalTotal = Number(total) - Number(discount || 0);
+      const order = await Order.create({ user_id: userId, total_price: finalTotal, coupon_id: coupon ? coupon.id : null, discount_amount: discount }, { transaction: t });
       for (const det of details) {
         await OrderDetail.create({ order_id: order.id, dish_id: det.dish_id, quantity: det.quantity, price: det.price }, { transaction: t });
+      }
+      if (coupon) {
+        const { CouponUsage } = require('../models');
+        await CouponUsage.create({ coupon_id: coupon.id, user_id: userId, order_id: order.id, amount_saved: discount }, { transaction: t });
       }
       return order;
     });
 
-    return res.json({ ok: true, id: result.id });
+    return res.json({ ok: true, id: result.id, discount });
   } catch (err) {
     console.error('create order error', err);
     return res.status(500).json({ error: 'server error' });

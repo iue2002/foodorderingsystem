@@ -6,7 +6,11 @@ module.exports = (sequelize) => {
     username: { type: DataTypes.STRING(32), allowNull: false, unique: true },
     password: { type: DataTypes.STRING(128), allowNull: false },
     phone: { type: DataTypes.STRING(20), allowNull: true },
-    role: { type: DataTypes.ENUM('customer','admin'), defaultValue: 'customer' },
+    email: { type: DataTypes.STRING(128), allowNull: true },
+    avatar: { type: DataTypes.STRING(255), allowNull: true },
+    status: { type: DataTypes.ENUM('active','locked'), defaultValue: 'active' },
+    last_login_time: { type: DataTypes.DATE, allowNull: true },
+    role: { type: DataTypes.ENUM('customer','admin','merchant','courier'), defaultValue: 'customer' },
     create_time: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
   }, {
     tableName: 'user',

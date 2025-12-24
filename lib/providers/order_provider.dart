@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/order_model.dart';
-import '../models/dish_model.dart';
+// removed unused import
 import '../services/api.dart';
 import '../services/auth_service.dart';
 import '../utils/toast_utils.dart';
@@ -438,8 +438,10 @@ class OrderProvider with ChangeNotifier {
   }
 
   // 释放资源
+  @override
   void dispose() {
     _orderStreamController?.close();
     _orderStreamController = null;
+    super.dispose();
   }
 }

@@ -18,8 +18,10 @@ class _MerchantsPendingPageState extends State<MerchantsPendingPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final admin = Provider.of<AdminProvider>(context, listen: false);
+      if (!mounted) return;
       setState(() => _loading = true);
       await admin.loadPendingMerchants();
+      if (!mounted) return;
       setState(() => _loading = false);
     });
   }
@@ -67,6 +69,7 @@ class _MerchantsPendingPageState extends State<MerchantsPendingPage> {
                       TextButton(
                         onPressed: () async {
                           final ok = await admin.approvePendingMerchant(u.id);
+                          if (!mounted) return;
                           if (ok) setState(() {});
                         },
                         child: const Text('通过'),
@@ -75,6 +78,7 @@ class _MerchantsPendingPageState extends State<MerchantsPendingPage> {
                       TextButton(
                         onPressed: () async {
                           final ok = await admin.rejectPendingMerchant(u.id);
+                          if (!mounted) return;
                           if (ok) setState(() {});
                         },
                         child: const Text(

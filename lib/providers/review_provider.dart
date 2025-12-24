@@ -537,11 +537,13 @@ class ReviewProvider with ChangeNotifier {
   }
 
   // 释放资源
+  @override
   void dispose() {
     _reviews.clear();
     _dishReviews.clear();
     _orderReviews.clear();
     _currentReview = null;
     _dishAverageScores.clear();
+    super.dispose();
   }
 }

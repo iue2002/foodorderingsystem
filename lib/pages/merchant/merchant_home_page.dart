@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../theme.dart';
+import '../../services/api.dart';
+import '../../widgets/adaptive_image.dart';
 
 class MerchantHomePage extends StatefulWidget {
   const MerchantHomePage({super.key});
@@ -9,6 +12,18 @@ class MerchantHomePage extends StatefulWidget {
 }
 
 class _MerchantHomePageState extends State<MerchantHomePage> {
+  Map<String, dynamic>? _shop;
+  int _todayOrders = 0;
+  double _todayRevenue = 0.0;
+  int _pendingOrders = 0;
+  double _completionRate = 0.0;
+  bool _loadingStats = true;
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -38,26 +53,35 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryOrange.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.store,
-                        size: 30,
-                        color: AppTheme.primaryOrange,
-                      ),
-                    ),
+                    _shop != null &&
+                            (_shop!['image'] ?? '').toString().isNotEmpty
+                        ? AdaptiveImage(
+                            url: _shop!['image'],
+                            width: 60,
+                            height: 60,
+                            borderRadius: 12,
+                            fit: BoxFit.cover,
+                          )
+                        : Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryOrange.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.store,
+                              size: 30,
+                              color: AppTheme.primaryOrange,
+                            ),
+                          ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '我的店铺',
+                            _shop != null ? (_shop!['name'] ?? '我的店铺') : '我的店铺',
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeXLarge,
                               fontWeight: FontWeight.w600,
@@ -66,16 +90,24 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '营业状态：正常营业',
+                            _shop != null
+                                ? '营业状态：${(_shop!['status'] ?? 'pending')}'
+                                : '加载中...',
                             style: TextStyle(
                               fontSize: AppTheme.fontSizeMedium,
-                              color: AppTheme.successGreen,
+                              color:
+                                  _shop != null && _shop!['status'] == 'active'
+                                  ? AppTheme.successGreen
+                                  : AppTheme.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: AppTheme.textSecondary,
+                    ),
                   ],
                 ),
               ),
@@ -89,7 +121,7 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                 Expanded(
                   child: _buildStatCard(
                     '今日订单',
-                    '12',
+                    _loadingStats ? '...' : '$_todayOrders',
                     Icons.receipt_long,
                     AppTheme.primaryOrange,
                   ),
@@ -98,7 +130,9 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                 Expanded(
                   child: _buildStatCard(
                     '今日收入',
-                    '¥458',
+                    _loadingStats
+                        ? '...'
+                        : '¥${_todayRevenue.toStringAsFixed(2)}',
                     Icons.attach_money,
                     AppTheme.successGreen,
                   ),
@@ -113,7 +147,7 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                 Expanded(
                   child: _buildStatCard(
                     '待处理',
-                    '3',
+                    _loadingStats ? '...' : '$_pendingOrders',
                     Icons.pending,
                     AppTheme.warningYellow,
                   ),
@@ -122,7 +156,9 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                 Expanded(
                   child: _buildStatCard(
                     '完成率',
-                    '95%',
+                    _loadingStats
+                        ? '...'
+                        : '${(_completionRate * 100).toStringAsFixed(0)}%',
                     Icons.trending_up,
                     AppTheme.infoBlue,
                   ),
@@ -149,7 +185,8 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
+              // reduce aspect ratio to give more vertical room and avoid overflow on narrow screens
+              childAspectRatio: 1.0,
               children: [
                 _buildActionCard(
                   '菜品管理',
@@ -157,6 +194,7 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                   AppTheme.primaryOrange,
                   () {
                     // 跳转到菜品管理
+                    context.go('/merchant/dishes');
                   },
                 ),
                 _buildActionCard(
@@ -165,6 +203,7 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
                   AppTheme.successGreen,
                   () {
                     // 跳转到订单管理
+                    context.go('/merchant/orders');
                   },
                 ),
                 _buildActionCard(
@@ -221,7 +260,10 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
             const SizedBox(height: 4),
             Text(
               title,
-              style: TextStyle(fontSize: AppTheme.fontSizeSmall, color: AppTheme.textSecondary),
+              style: TextStyle(
+                fontSize: AppTheme.fontSizeSmall,
+                color: AppTheme.textSecondary,
+              ),
             ),
           ],
         ),
@@ -240,7 +282,8 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          // slightly reduce padding to fit cramped grid cells better
+          padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -267,5 +310,90 @@ class _MerchantHomePageState extends State<MerchantHomePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _loadStats() async {
+    setState(() {
+      _loadingStats = true;
+    });
+    try {
+      final shopResp = await ApiService.getMerchantShop();
+      if (shopResp != null) {
+        final body = shopResp.data;
+        if (body is Map && body['ok'] == true) {
+          final d = body['data'];
+          if (d is Map) _shop = Map<String, dynamic>.from(d);
+        }
+      }
+
+      final ordersResp = await ApiService.getMerchantOrders();
+      if (ordersResp != null) {
+        final body = ordersResp.data;
+        List rows = [];
+        if (body is Map)
+          rows = body['data'] ?? [];
+        else if (body is List)
+          rows = body;
+        final now = DateTime.now();
+        int todayCount = 0;
+        double todayRevenue = 0.0;
+        int pending = 0;
+        int completed = 0;
+        for (final item in rows) {
+          try {
+            if (item == null) continue;
+            final o = item is Map ? Map<String, dynamic>.from(item) : {};
+            // create_time may exist on order_shop record
+            final createdStr =
+                (o['create_time'] ?? o['created_at'] ?? o['createdAt'] ?? '')
+                    .toString();
+            DateTime? created;
+            if (createdStr.isNotEmpty) created = DateTime.tryParse(createdStr);
+
+            // status might be on order_shop or inside order
+            String status = '';
+            if (o['status'] != null) status = o['status'].toString();
+            if ((status == '' || status == null) && o['order'] is Map) {
+              status = (o['order']['status'] ?? '').toString();
+            }
+
+            // amount may be inside order
+            String amtStr = '0';
+            if (o['order'] is Map) {
+              amtStr = (o['order']['total_amount'] ?? o['order']['amount'] ?? 0)
+                  .toString();
+            } else {
+              amtStr = (o['total_amount'] ?? o['amount'] ?? 0).toString();
+            }
+
+            if (created != null &&
+                created.year == now.year &&
+                created.month == now.month &&
+                created.day == now.day) {
+              todayCount += 1;
+              todayRevenue += double.tryParse(amtStr) ?? 0.0;
+            }
+            if (status == 'pending' || status == 'new') pending += 1;
+            if (status == 'finished' ||
+                status == 'completed' ||
+                status == 'done')
+              completed += 1;
+          } catch (_) {}
+        }
+
+        setState(() {
+          _todayOrders = todayCount;
+          _todayRevenue = todayRevenue;
+          _pendingOrders = pending;
+          _completionRate = (todayCount > 0) ? (completed / todayCount) : 0.0;
+        });
+      }
+    } catch (e) {
+      // ignore errors for now
+    } finally {
+      setState(() {
+        _loadingStats = false;
+      });
+    }
   }
 }

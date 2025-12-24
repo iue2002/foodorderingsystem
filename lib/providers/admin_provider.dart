@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
-import '../models/dish_model.dart';
-import '../models/order_model.dart';
 import '../services/api.dart';
 import '../services/auth_service.dart';
 import '../utils/toast_utils.dart';
@@ -509,9 +507,11 @@ class AdminProvider with ChangeNotifier {
   }
 
   // 释放资源
+  @override
   void dispose() {
     _users.clear();
     _revenueStats.clear();
     _salesRanking.clear();
+    super.dispose();
   }
 }

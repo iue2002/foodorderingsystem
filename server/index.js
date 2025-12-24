@@ -4,7 +4,10 @@ const app = express();
 const cors = require('cors');
 // allow CORS for local frontend during development
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+// increase JSON body size limit to allow storing base64 images in request bodies
+app.use(express.json({ limit: '16mb' }));
+// also accept urlencoded bodies with the same limit
+app.use(express.urlencoded({ extended: true, limit: '16mb' }));
 // global error handlers for debugging
 process.on('uncaughtException', (err) => {
 	console.error('UNCAUGHT EXCEPTION', err && err.stack ? err.stack : err);
@@ -34,6 +37,7 @@ app.use('/api/coupons', couponsRoute);
 // merchant routes (merchant role)
 const merchantRoute = require('./routes/merchant');
 app.use('/api/merchant', merchantRoute);
+ 
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server started on ${PORT}`));

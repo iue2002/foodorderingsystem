@@ -21,15 +21,17 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() => _loading = true);
     final uid = await AuthService.getCurrentUserId();
     if (uid != null) {
       final resp = await ApiService.getUserDetail(uid);
       if (resp.data['ok'] == true) {
+        if (!mounted) return;
         setState(() => _user = Map<String, dynamic>.from(resp.data['data']));
       }
     }
-    setState(() => _loading = false);
+    if (mounted) setState(() => _loading = false);
   }
 
   Future<void> _changePassword() async {
@@ -56,9 +58,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
       if (uid != null) {
         final resp = await ApiService.changeUserPassword(uid, controller.text);
         if (resp.data['ok'] == true) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('密码已修改')));
+          if (mounted)
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('密码已修改')));
         }
       }
     }
@@ -93,9 +96,10 @@ class _AdminSettingsPageState extends State<AdminSettingsPage> {
         });
         if (resp.data['ok'] == true) {
           await _load();
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('头像已更新')));
+          if (mounted)
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('头像已更新')));
         }
       }
     }

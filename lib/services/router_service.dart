@@ -5,8 +5,14 @@ import '../pages/auth/login_page.dart';
 import '../pages/auth/register_page.dart';
 import '../pages/home/user_home_page.dart';
 import '../pages/merchant/merchant_home_page.dart';
+import '../pages/merchant/merchant_dishes_page.dart';
+import '../pages/merchant/merchant_orders_page.dart';
+import '../pages/merchant/merchant_profile_page.dart';
 import '../pages/admin/admin_home_page.dart';
 import '../pages/admin/settings_page.dart';
+import '../pages/admin/user_management_page.dart';
+import '../pages/admin/merchants_management_page.dart';
+import '../pages/admin/orders_management_page.dart';
 import '../pages/cart/cart_page.dart';
 import '../pages/checkout/checkout_page.dart';
 import '../pages/order/order_detail_page.dart';
@@ -132,15 +138,15 @@ class RouterService {
               routes: [
                 GoRoute(
                   path: 'users',
-                  builder: (context, state) => const AdminUsersPage(),
+                  builder: (context, state) => const UserManagementPage(),
                 ),
                 GoRoute(
                   path: 'merchants',
-                  builder: (context, state) => const AdminMerchantsPage(),
+                  builder: (context, state) => const MerchantsManagementPage(),
                 ),
                 GoRoute(
                   path: 'orders',
-                  builder: (context, state) => const AdminOrdersPage(),
+                  builder: (context, state) => const OrdersManagementPage(),
                 ),
                 GoRoute(
                   path: 'settings',
@@ -304,6 +310,7 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
           curve: Curves.easeInOut,
         )
         .then((_) {
+          if (!mounted) return;
           switch (index) {
             case 0:
               context.go('/admin');
@@ -354,66 +361,4 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
   }
 }
 
-// 占位页面组件
-class MerchantDishesPage extends StatelessWidget {
-  const MerchantDishesPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('商家菜品管理'));
-  }
-}
-
-class MerchantOrdersPage extends StatelessWidget {
-  const MerchantOrdersPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('商家订单管理'));
-  }
-}
-
-class MerchantProfilePage extends StatelessWidget {
-  const MerchantProfilePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('商家个人中心'));
-  }
-}
-
-class AdminUsersPage extends StatelessWidget {
-  const AdminUsersPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('用户管理'));
-  }
-}
-
-class AdminMerchantsPage extends StatelessWidget {
-  const AdminMerchantsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('商家管理'));
-  }
-}
-
-class AdminOrdersPage extends StatelessWidget {
-  const AdminOrdersPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('订单管理'));
-  }
-}
-
-class AdminStatsPage extends StatelessWidget {
-  const AdminStatsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(child: Text('统计分析'));
-  }
-}
+// 占位组件已移除；使用各自页面文件中的真实实现。

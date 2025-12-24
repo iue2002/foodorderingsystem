@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'adaptive_image.dart';
 import '../theme.dart';
 
 class MerchantCard extends StatelessWidget {
@@ -44,27 +45,12 @@ class MerchantCard extends StatelessWidget {
               flex: 3,
               child: Stack(
                 children: [
-                  Container(
+                  AdaptiveImage(
+                    url: null, // 这里可替换为商家图片字段
                     width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(12.r),
-                      ),
-                      color: AppTheme.background,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(12.r),
-                      ),
-                      child: Container(
-                        color: AppTheme.primaryOrange.withOpacity(0.1),
-                        child: Icon(
-                          Icons.store,
-                          size: 40.w,
-                          color: AppTheme.primaryOrange,
-                        ),
-                      ),
-                    ),
+                    height: 80.h,
+                    borderRadius: 12.r,
+                    fit: BoxFit.cover,
                   ),
 
                   // 营业状态标签

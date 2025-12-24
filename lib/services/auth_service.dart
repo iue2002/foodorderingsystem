@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
@@ -33,13 +34,13 @@ class AuthService {
   static Future<UserModel?> getUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString(_userKey);
-    
+
     if (userJson != null) {
       try {
         final Map<String, dynamic> userMap = jsonDecode(userJson);
         return UserModel.fromJson(userMap);
       } catch (e) {
-        print('Error parsing user info: $e');
+        debugPrint('Error parsing user info: $e');
         return null;
       }
     }
@@ -54,10 +55,7 @@ class AuthService {
 
   // 完整登出
   static Future<void> logout() async {
-    await Future.wait([
-      removeToken(),
-      removeUserInfo(),
-    ]);
+    await Future.wait([removeToken(), removeUserInfo()]);
   }
 
   // 检查是否已登录
@@ -111,10 +109,10 @@ class AuthService {
       final payload = parts[1];
       final normalized = base64Url.normalize(payload);
       final decoded = utf8.decode(base64Url.decode(normalized));
-      
+
       return jsonDecode(decoded);
     } catch (e) {
-      print('Error parsing JWT: $e');
+      debugPrint('Error parsing JWT: $e');
       return null;
     }
   }

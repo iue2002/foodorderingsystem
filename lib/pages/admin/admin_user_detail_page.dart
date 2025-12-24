@@ -66,9 +66,10 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
         controller.text,
       );
       if (resp.data['ok'] == true) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('已修改密码')));
+        if (mounted)
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('已修改密码')));
       }
     }
   }
@@ -97,9 +98,10 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
       if (orderId != null) {
         final resp = await ApiService.refundOrder(widget.userId, orderId);
         if (resp.data['ok'] == true) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('退款已处理')));
+          if (mounted)
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('退款已处理')));
         }
       }
     }
@@ -132,9 +134,10 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
       });
       if (resp.data['ok'] == true) {
         await _load();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('已更新头像')));
+        if (mounted)
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('已更新头像')));
       }
     }
   }

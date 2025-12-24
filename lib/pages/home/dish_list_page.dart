@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import '../../services/api.dart';
 import '../../theme.dart';
@@ -11,6 +12,8 @@ class DishListPage extends StatefulWidget {
 class _DishListPageState extends State<DishListPage> {
   List _dishes = [];
   bool _loading = false;
+  String _kw = '';
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -21,7 +24,7 @@ class _DishListPageState extends State<DishListPage> {
   Future _load() async {
     setState(() => _loading = true);
     try {
-      final r = await ApiService.getDishes();
+      final r = await ApiService.getDishes(kw: _kw);
       if (r.data != null && r.data['ok'] == true) {
         setState(() => _dishes = r.data['data'] ?? r.data['rows'] ?? []);
       }
@@ -36,9 +39,22 @@ class _DishListPageState extends State<DishListPage> {
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
-        middle: Text(
-          '菜单',
-          style: TextStyle(fontSize: AppTheme.fontSizeLarge, fontWeight: FontWeight.w600),
+        middle: SizedBox(
+          height: 36,
+          child: CupertinoTextField(
+            placeholder: '搜索菜品或描述',
+            onChanged: (v) {
+              _kw = v.trim();
+              if (_debounce?.isActive ?? false) _debounce!.cancel();
+              _debounce = Timer(const Duration(milliseconds: 400), () {
+                _load();
+              });
+            },
+            prefix: const Padding(
+              padding: EdgeInsets.all(8),
+              child: Icon(CupertinoIcons.search),
+            ),
+          ),
         ),
       ),
       child: SafeArea(

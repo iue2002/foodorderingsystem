@@ -168,6 +168,7 @@ class AuthProvider with ChangeNotifier {
         role: role,
         shopName: shopName,
         shopDescription: shopDescription,
+        shopImage: shopAvatar,
         categoryId: categoryId,
       );
 

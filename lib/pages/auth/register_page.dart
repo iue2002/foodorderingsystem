@@ -25,6 +25,7 @@ class _RegisterPageState extends State<RegisterPage> {
   // 商家注册字段
   final _shopNameController = TextEditingController();
   final _shopDescriptionController = TextEditingController();
+  final _shopImageController = TextEditingController();
 
   @override
   void dispose() {
@@ -35,6 +36,7 @@ class _RegisterPageState extends State<RegisterPage> {
     _emailController.dispose();
     _shopNameController.dispose();
     _shopDescriptionController.dispose();
+    _shopImageController.dispose();
     super.dispose();
   }
 
@@ -58,6 +60,9 @@ class _RegisterPageState extends State<RegisterPage> {
           : null,
       shopDescription: _selectedRole == 'merchant'
           ? _shopDescriptionController.text.trim()
+          : null,
+      shopAvatar: _selectedRole == 'merchant'
+          ? _shopImageController.text.trim()
           : null,
     );
 
@@ -121,7 +126,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                   child: RadioListTile<String>(
                                     title: const Text(
                                       '普通用户',
-                                      style: TextStyle(fontSize: AppTheme.fontSizeMedium),
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeMedium,
+                                      ),
                                     ),
                                     value: 'customer',
                                     groupValue: _selectedRole,
@@ -137,7 +144,9 @@ class _RegisterPageState extends State<RegisterPage> {
                                   child: RadioListTile<String>(
                                     title: const Text(
                                       '商家',
-                                      style: TextStyle(fontSize: AppTheme.fontSizeMedium),
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontSizeMedium,
+                                      ),
                                     ),
                                     value: 'merchant',
                                     groupValue: _selectedRole,
@@ -332,6 +341,25 @@ class _RegisterPageState extends State<RegisterPage> {
                                     if (value == null || value.trim().isEmpty) {
                                       return '请输入店铺描述';
                                     }
+                                  }
+                                  return null;
+                                },
+                              ),
+
+                              const SizedBox(height: 16),
+
+                              TextFormField(
+                                controller: _shopImageController,
+                                decoration: const InputDecoration(
+                                  labelText: '门店图片 URL（可选）',
+                                  prefixIcon: Icon(Icons.image),
+                                ),
+                                validator: (value) {
+                                  if (value != null &&
+                                      value.trim().isNotEmpty) {
+                                    // 简单 URL 检查
+                                    if (!value.startsWith('http'))
+                                      return '请输入有效的图片 URL';
                                   }
                                   return null;
                                 },

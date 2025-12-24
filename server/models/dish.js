@@ -11,6 +11,8 @@ module.exports = (sequelize) => {
     category_id: { type: DataTypes.INTEGER, allowNull: true },
     // merchant_id: references user.id for the merchant who owns this dish (nullable for platform/global items)
     merchant_id: { type: DataTypes.INTEGER, allowNull: true },
+    // shop_id: optional reference to the shop/store this dish belongs to
+    shop_id: { type: DataTypes.INTEGER, allowNull: true },
     stock: { type: DataTypes.INTEGER, defaultValue: 0 },
     sales: { type: DataTypes.INTEGER, defaultValue: 0 },
     available_from: { type: DataTypes.DATE, allowNull: true },

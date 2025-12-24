@@ -234,9 +234,9 @@ router.get('/order_shops', auth, adminOnly, async (req, res) => {
 // GET /api/admin/merchants/pending  列出待审核的商家申请
 router.get('/merchants/pending', auth, adminOnly, async (req, res) => {
   try {
-    const { User } = require('../models');
+    const { User, Shop } = require('../models');
     // 假定申请商家是用户注册后 role='merchant' 且 status='pending'
-    const rows = await User.findAll({ where: { role: 'merchant', status: 'pending' }, attributes: ['id','username','phone','email','role','status','create_time'] , order: [['create_time','DESC']] });
+    const rows = await User.findAll({ where: { role: 'merchant', status: 'pending' }, attributes: ['id','username','phone','email','role','status','create_time'] , include: [{ model: Shop }], order: [['create_time','DESC']] });
     return res.json({ ok: true, data: rows });
   } catch (e) {
     console.error('admin list pending merchants error', e);
@@ -248,13 +248,19 @@ router.get('/merchants/pending', auth, adminOnly, async (req, res) => {
 router.post('/merchants/:id/approve', auth, adminOnly, async (req, res) => {
   try {
     const uid = Number(req.params.id);
-    const { User } = require('../models');
+    const { User, Shop } = require('../models');
     const user = await User.findByPk(uid);
     if (!user) return res.status(404).json({ error: 'user not found' });
     // 将用户状态置为 active，确保 role 为 merchant
     user.status = 'active';
     user.role = 'merchant';
     await user.save();
+    // 同步激活商家店铺（如果存在）
+    const shop = await Shop.findOne({ where: { merchant_id: uid } });
+    if (shop) {
+      shop.status = 'active';
+      await shop.save();
+    }
     return res.json({ ok: true });
   } catch (e) {
     console.error('admin approve merchant error', e);
@@ -267,14 +273,23 @@ router.post('/merchants/:id/reject', auth, adminOnly, async (req, res) => {
   try {
     const uid = Number(req.params.id);
     const { reason } = req.body;
-    const { User } = require('../models');
+    const { User, Shop, Log } = require('../models');
     const user = await User.findByPk(uid);
     if (!user) return res.status(404).json({ error: 'user not found' });
-    // 将角色恢复为 customer，并将 status 设为 locked（或保持 customer）
+    // 将角色恢复为 customer，并将 status 设为 locked
     user.role = 'customer';
     user.status = 'locked';
     await user.save();
-    // 可选：记录拒绝原因到日志表（如果存在）
+    // 标记店铺为拒绝（若存在）
+    const shop = await Shop.findOne({ where: { merchant_id: uid } });
+    if (shop) {
+      shop.status = 'rejected';
+      await shop.save();
+    }
+    // 记录拒绝原因到日志（如果传入）
+    if (reason) {
+      await Log.create({ user_id: req.user.id, action: 'merchant_reject', target_type: 'user', target_id: uid, detail: JSON.stringify({ reason }) });
+    }
     return res.json({ ok: true });
   } catch (e) {
     console.error('admin reject merchant error', e);

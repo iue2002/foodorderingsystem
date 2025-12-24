@@ -48,6 +48,29 @@ router.get('/', async (req, res) => {
     };
     const orderCol = columnMap[sortBy] || 'id';
 
+    // If keyword provided, prefer to use FULLTEXT search for better DB-level relevance
+    if (kw && kw.length > 1) {
+      try {
+        // use MATCH ... AGAINST in boolean mode for relevance; include other filters
+        const baseWhere = [];
+        if (categoryId) baseWhere.push(`category_id = ${Number(categoryId)}`);
+        if (Number.isInteger(status)) baseWhere.push(`status = ${Number(status)}`);
+        if (minPrice !== null) baseWhere.push(`price >= ${Number(minPrice)}`);
+        if (maxPrice !== null) baseWhere.push(`price <= ${Number(maxPrice)}`);
+        if (available === '1' || String(available).toLowerCase() === 'true') baseWhere.push(`stock > 0`);
+        const whereSql = baseWhere.length ? `AND ${baseWhere.join(' AND ')}` : '';
+        const offset = (page - 1) * limit;
+        const sql = `SELECT SQL_CALC_FOUND_ROWS * FROM dish WHERE MATCH(name,description) AGAINST(:kw IN BOOLEAN MODE) ${whereSql} ORDER BY ${orderCol} ${sortOrder} LIMIT ${offset}, ${limit}`;
+        const rows = await Dish.sequelize.query(sql, { replacements: { kw }, type: Dish.sequelize.QueryTypes.SELECT });
+        const totalRes = await Dish.sequelize.query('SELECT FOUND_ROWS() as total', { type: Dish.sequelize.QueryTypes.SELECT });
+        const total = totalRes && totalRes[0] && totalRes[0].total ? Number(totalRes[0].total) : 0;
+        return res.json({ ok: true, total, data: rows });
+      } catch (e) {
+        console.warn('FULLTEXT search failed, falling back to LIKE', e && e.message ? e.message : e);
+        // fall through to LIKE-based search
+      }
+    }
+
     console.log('DISHES QUERY', { where: JSON.stringify(where), orderCol, sortOrder, page, limit });
     const { count, rows } = await Dish.findAndCountAll({ where, offset: (page-1)*limit, limit, order: [[orderCol, sortOrder]] });
     return res.json({ ok: true, total: count, data: rows });

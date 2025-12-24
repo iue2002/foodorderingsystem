@@ -1,8 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../models/user_model.dart';
-import '../models/dish_model.dart';
-import '../models/order_model.dart';
+// removed unused model imports to satisfy analyzer
 
 class ApiService {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
@@ -97,6 +95,7 @@ class ApiService {
     String? role = 'customer',
     String? shopName,
     String? shopDescription,
+    String? shopImage,
     int? categoryId,
   }) async {
     return _safeRequest(
@@ -110,6 +109,7 @@ class ApiService {
           'role': role,
           if (shopName != null) 'shopName': shopName,
           if (shopDescription != null) 'shopDescription': shopDescription,
+          if (shopImage != null) 'shopImage': shopImage,
           if (categoryId != null) 'categoryId': categoryId,
         },
       ),
@@ -160,6 +160,71 @@ class ApiService {
 
   static Future<Response> deleteDish(int dishId) async {
     return _safeRequest(() => dio.delete('/dishes/$dishId'));
+  }
+
+  // ============= Merchant: 商家专用接口 =============
+  static Future<Response> getMerchantDishes({String? kw}) async {
+    return _safeRequest(
+      () => dio.get(
+        '/merchant/dishes',
+        queryParameters: {if (kw != null && kw.isNotEmpty) 'kw': kw},
+      ),
+    );
+  }
+
+  static Future<Response> createMerchantDish(
+    Map<String, dynamic> dishData,
+  ) async {
+    return _safeRequest(() => dio.post('/merchant/dishes', data: dishData));
+  }
+
+  static Future<Response> updateMerchantDish(
+    int dishId,
+    Map<String, dynamic> dishData,
+  ) async {
+    return _safeRequest(
+      () => dio.put('/merchant/dishes/$dishId', data: dishData),
+    );
+  }
+
+  static Future<Response> deleteMerchantDish(int dishId) async {
+    return _safeRequest(() => dio.delete('/merchant/dishes/$dishId'));
+  }
+
+  static Future<Response> getMerchantOrders({String? status}) async {
+    return _safeRequest(
+      () => dio.get(
+        '/merchant/orders',
+        queryParameters: {if (status != null) 'status': status},
+      ),
+    );
+  }
+
+  static Future<Response> getMerchantShop() async {
+    return _safeRequest(() => dio.get('/merchant/shop'));
+  }
+
+  static Future<Response> updateMerchantShop(Map<String, dynamic> data) async {
+    return _safeRequest(() => dio.put('/merchant/shop', data: data));
+  }
+
+  static Future<Response> uploadMerchantImageBase64(String imageBase64) async {
+    return _safeRequest(
+      () => dio.post(
+        '/merchant/shop/upload-base64',
+        data: {'imageBase64': imageBase64},
+      ),
+    );
+  }
+
+  static Future<Response> updateMerchantOrderStatus(
+    int orderId,
+    String status,
+  ) async {
+    return _safeRequest(
+      () =>
+          dio.put('/merchant/orders/$orderId/status', data: {'status': status}),
+    );
   }
 
   static Future<Response> updateDishStatus(int dishId, int status) async {

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/dish_model.dart';
-import '../models/order_model.dart';
+// order_model not used here; removed to silence analyzer
 
 class CartItem {
   final DishModel dish;
@@ -77,7 +77,7 @@ class CartProvider with ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      print('Error loading cart: $e');
+      debugPrint('Error loading cart: $e');
       _items = [];
     }
   }
@@ -90,7 +90,7 @@ class CartProvider with ChangeNotifier {
       await prefs.setString(_cartKey, cartJson);
       notifyListeners();
     } catch (e) {
-      print('Error saving cart: $e');
+      debugPrint('Error saving cart: $e');
     }
   }
 

@@ -132,3 +132,18 @@ ALTER TABLE `orders`
   ADD COLUMN `remark` VARCHAR(255) DEFAULT NULL,
   ADD COLUMN `cancel_reason` VARCHAR(255) DEFAULT NULL,
   ADD FOREIGN KEY (`address_id`) REFERENCES `address`(`id`);
+
+-- ========== Shop 表与 image 字段为 LONGTEXT（用于保存 base64 图片） ==========
+-- 如果表不存在，则创建。如果已存在，则确保 image 为 LONGTEXT
+CREATE TABLE IF NOT EXISTS `shop` (
+  `id` INT PRIMARY KEY AUTO_INCREMENT,
+  `name` VARCHAR(128) NOT NULL,
+  `description` TEXT DEFAULT NULL,
+  `image` LONGTEXT DEFAULT NULL,
+  `merchant_id` INT NOT NULL,
+  `status` ENUM('pending','active','rejected') DEFAULT 'pending',
+  `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 如果已经存在 shop 表但 image 列不是 LONGTEXT，尝试修改列类型（在你的 MySQL 中执行）
+ALTER TABLE `shop` MODIFY COLUMN `image` LONGTEXT DEFAULT NULL;

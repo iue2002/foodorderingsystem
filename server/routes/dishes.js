@@ -3,15 +3,53 @@ const router = express.Router();
 const { Dish } = require('../models');
 const auth = require('../middleware/auth');
 const adminOnly = require('../middleware/admin');
+const { Op } = require('sequelize');
 
 // GET /api/dishes?page=1&limit=20&kw=xxx
 router.get('/', async (req, res) => {
   try{
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 20, 100);
-    const kw = req.query.kw || '';
-    const where = kw ? { name: { [require('sequelize').Op.like]: `%${kw}%` } } : {};
-    const { count, rows } = await Dish.findAndCountAll({ where, offset: (page-1)*limit, limit, order: [['id','DESC']] });
+    const kw = (req.query.kw || '').trim();
+
+    // filters
+    const categoryId = req.query.category_id ? parseInt(req.query.category_id) : null;
+    const merchantId = req.query.merchant_id ? parseInt(req.query.merchant_id) : null;
+    const status = typeof req.query.status !== 'undefined' ? parseInt(req.query.status) : null;
+    const minPrice = typeof req.query.min_price !== 'undefined' ? parseFloat(req.query.min_price) : null;
+    const maxPrice = typeof req.query.max_price !== 'undefined' ? parseFloat(req.query.max_price) : null;
+    const available = req.query.available; // '1'|'true' to filter currently available and in-stock
+
+    const sortBy = req.query.sort_by || 'id';
+    const sortOrder = (req.query.sort_order || 'DESC').toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    const and = [];
+    if(kw) and.push({ name: { [Op.like]: `%${kw}%` } });
+    if(categoryId) and.push({ category_id: categoryId });
+    if(merchantId) and.push({ merchant_id: merchantId });
+    if(Number.isInteger(status)) and.push({ status });
+    if(minPrice !== null) and.push({ price: { [Op.gte]: minPrice } });
+    if(maxPrice !== null) and.push({ price: { [Op.lte]: maxPrice } });
+    if(available === '1' || String(available).toLowerCase() === 'true'){
+      const now = new Date();
+      and.push({ stock: { [Op.gt]: 0 } });
+      and.push({ [Op.or]: [ { available_from: null }, { available_from: { [Op.lte]: now } } ] });
+      and.push({ [Op.or]: [ { available_to: null }, { available_to: { [Op.gte]: now } } ] });
+    }
+
+    const where = and.length ? { [Op.and]: and } : {};
+
+    // map sort_by to actual columns (whitelist)
+    const columnMap = {
+      id: 'id',
+      price: 'price',
+      sales: 'sales',
+      created: 'create_time'
+    };
+    const orderCol = columnMap[sortBy] || 'id';
+
+    console.log('DISHES QUERY', { where: JSON.stringify(where), orderCol, sortOrder, page, limit });
+    const { count, rows } = await Dish.findAndCountAll({ where, offset: (page-1)*limit, limit, order: [[orderCol, sortOrder]] });
     return res.json({ ok: true, total: count, data: rows });
   }catch(e){
     console.error(e);

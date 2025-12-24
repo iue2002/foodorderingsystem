@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { sequelize, Order, OrderDetail, Dish } = require('../models');
+const { sequelize, Order, OrderDetail, Dish, OrderShop } = require('../models');
 const auth = require('../middleware/auth');
 
 // POST /api/orders
@@ -47,13 +47,21 @@ router.post('/', auth, async (req, res) => {
       if (discount > total) discount = total;
     }
 
-    // transaction: create order, details and coupon_usage if applicable
+    // transaction: create order, details, per-merchant order_shop entries and coupon_usage if applicable
     const result = await sequelize.transaction(async (t) => {
       const finalTotal = Number(total) - Number(discount || 0);
       const order = await Order.create({ user_id: userId, total_price: finalTotal, coupon_id: coupon ? coupon.id : null, discount_amount: discount }, { transaction: t });
       for (const det of details) {
         await OrderDetail.create({ order_id: order.id, dish_id: det.dish_id, quantity: det.quantity, price: det.price }, { transaction: t });
       }
+
+      // create per-merchant order_shop rows so each merchant has independent status
+      const merchantIds = new Set();
+      dishes.forEach(d => { if (d.merchant_id) merchantIds.add(d.merchant_id); });
+      for (const mid of Array.from(merchantIds)) {
+        await OrderShop.create({ order_id: order.id, merchant_id: mid, status: 'pending' }, { transaction: t });
+      }
+
       if (coupon) {
         const { CouponUsage } = require('../models');
         await CouponUsage.create({ coupon_id: coupon.id, user_id: userId, order_id: order.id, amount_saved: discount }, { transaction: t });

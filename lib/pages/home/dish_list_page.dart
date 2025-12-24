@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import '../../services/api.dart';
+import '../../theme.dart';
 
 class DishListPage extends StatefulWidget {
   const DishListPage({super.key});
@@ -34,17 +35,22 @@ class _DishListPageState extends State<DishListPage> {
   @override
   Widget build(BuildContext context) {
     return CupertinoPageScaffold(
-      navigationBar: const CupertinoNavigationBar(middle: Text('菜单')),
+      navigationBar: CupertinoNavigationBar(
+        middle: Text(
+          '菜单',
+          style: TextStyle(fontSize: AppTheme.fontSizeLarge, fontWeight: FontWeight.w600),
+        ),
+      ),
       child: SafeArea(
         child: _loading
-            ? const Center(child: CupertinoActivityIndicator())
+            ? const Center(child: CupertinoActivityIndicator(radius: 12))
             : ListView.builder(
                 padding: const EdgeInsets.all(12),
                 itemCount: _dishes.length,
                 itemBuilder: (context, idx) {
                   final d = _dishes[idx];
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 12.0),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: CupertinoButton(
                       onPressed: () {},
                       padding: EdgeInsets.zero,
@@ -77,7 +83,7 @@ class _DishListPageState extends State<DishListPage> {
                                   Text(
                                     d['name'] ?? '',
                                     style: const TextStyle(
-                                      fontSize: 16,
+                                      fontSize: AppTheme.fontSizeMedium,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -97,7 +103,7 @@ class _DishListPageState extends State<DishListPage> {
                             Text(
                               '¥${d['price']?.toString() ?? ''}',
                               style: const TextStyle(
-                                fontSize: 16,
+                                fontSize: AppTheme.fontSizeMedium,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

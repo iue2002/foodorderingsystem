@@ -12,6 +12,7 @@ const Log = require('./log')(sequelize);
 const Coupon = require('./coupon')(sequelize);
 const Promotion = require('./promotion')(sequelize);
 const CouponUsage = require('./couponUsage')(sequelize);
+const OrderShop = require('./orderShop')(sequelize);
 
 // associations
 Order.belongsTo(User, { foreignKey: 'user_id' });
@@ -19,6 +20,10 @@ Order.hasMany(OrderDetail, { foreignKey: 'order_id' });
 OrderDetail.belongsTo(Order, { foreignKey: 'order_id' });
 OrderDetail.belongsTo(Dish, { foreignKey: 'dish_id' });
 // additional associations
+// link dish -> merchant (user)
+Dish.belongsTo(User, { foreignKey: 'merchant_id' });
+User.hasMany(Dish, { foreignKey: 'merchant_id' });
+
 Dish.belongsTo(Category, { foreignKey: 'category_id' });
 Category.hasMany(Dish, { foreignKey: 'category_id' });
 Address.belongsTo(User, { foreignKey: 'user_id' });
@@ -35,6 +40,12 @@ CouponUsage.belongsTo(Order, { foreignKey: 'order_id' });
 Coupon.hasMany(CouponUsage, { foreignKey: 'coupon_id' });
 Order.belongsTo(Coupon, { foreignKey: 'coupon_id' });
 
+// per-merchant order status
+OrderShop.belongsTo(Order, { foreignKey: 'order_id' });
+Order.hasMany(OrderShop, { foreignKey: 'order_id' });
+OrderShop.belongsTo(User, { foreignKey: 'merchant_id', as: 'merchant' });
+User.hasMany(OrderShop, { foreignKey: 'merchant_id' });
+
 module.exports = {
   sequelize,
   User,
@@ -48,4 +59,5 @@ module.exports = {
   Coupon,
   Promotion,
   CouponUsage,
+  OrderShop,
 };

@@ -81,6 +81,97 @@ router.get('/users', auth, adminOnly, async (req, res) => {
   }
 });
 
+// GET /api/admin/users/:id  获取单个用户详情
+router.get('/users/:id', auth, adminOnly, async (req, res) => {
+  try{
+    const uid = Number(req.params.id);
+    const { User } = require('../models');
+    const user = await User.findByPk(uid, { attributes: ['id','username','phone','email','avatar','role','status','create_time','last_login_time'] });
+    if(!user) return res.status(404).json({ error: 'user not found' });
+    return res.json({ ok: true, data: user });
+  }catch(e){
+    console.error('admin get user detail error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// PUT /api/admin/users/:id  更新用户信息（admin 权限）
+router.put('/users/:id', auth, adminOnly, async (req, res) => {
+  try{
+    const uid = Number(req.params.id);
+    const { User } = require('../models');
+    const user = await User.findByPk(uid);
+    if(!user) return res.status(404).json({ error: 'user not found' });
+    // 允许更新字段：username, phone, email, role, status, avatar
+    const toUpdate = {};
+    ['username','phone','email','role','status','avatar'].forEach(k => {
+      if (req.body[k] !== undefined) toUpdate[k] = req.body[k];
+    });
+    await user.update(toUpdate);
+    return res.json({ ok: true });
+  }catch(e){
+    console.error('admin update user error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// DELETE /api/admin/users/:id  删除用户
+router.delete('/users/:id', auth, adminOnly, async (req, res) => {
+  try{
+    const uid = Number(req.params.id);
+    const { User } = require('../models');
+    const user = await User.findByPk(uid);
+    if(!user) return res.status(404).json({ error: 'user not found' });
+    await user.destroy();
+    return res.json({ ok: true });
+  }catch(e){
+    console.error('admin delete user error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// POST /api/admin/users/:id/refund  管理员为用户退款（在订单层面） body: { orderId, reason }
+router.post('/users/:id/refund', auth, adminOnly, async (req, res) => {
+  try{
+    const uid = Number(req.params.id);
+    const orderId = Number(req.body.orderId);
+    const reason = req.body.reason || '';
+    const { Order, Log } = require('../models');
+    const order = await Order.findByPk(orderId);
+    if(!order) return res.status(404).json({ error: 'order not found' });
+    if(order.user_id !== uid) return res.status(400).json({ error: 'order does not belong to user' });
+    // 简单处理：将订单状态设为 cancelled，记录日志
+    order.status = 'cancelled';
+    await order.save();
+    await Log.create({ user_id: req.user.id, action: 'admin_refund', target_type: 'order', target_id: orderId, detail: JSON.stringify({ reason, amount: order.total_price }) });
+    return res.json({ ok: true });
+  }catch(e){
+    console.error('admin refund error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// POST /api/admin/users/:id/change_password  管理员为用户重置密码（body: { password })
+router.post('/users/:id/change_password', auth, adminOnly, async (req, res) => {
+  try{
+    const uid = Number(req.params.id);
+    const { password } = req.body;
+    if(!password) return res.status(400).json({ error: 'password required' });
+    const bcrypt = require('bcrypt');
+    const { User } = require('../models');
+    const user = await User.findByPk(uid);
+    if(!user) return res.status(404).json({ error: 'user not found' });
+    const hash = await bcrypt.hash(password, 10);
+    user.password = hash;
+    await user.save();
+    await require('../models').Log.create({ user_id: req.user.id, action: 'admin_change_password', target_type: 'user', target_id: uid, detail: '' });
+    return res.json({ ok: true });
+  }catch(e){
+    console.error('admin change password error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
 // PUT /api/admin/users/:id/role  -- body { role: 'admin'|'customer' }
 router.put('/users/:id/role', auth, adminOnly, async (req, res) => {
   try{
@@ -120,4 +211,74 @@ router.get('/stats/revenue', auth, adminOnly, async (req, res) => {
 });
 
 module.exports = router;
+
+// GET /api/admin/order_shops  -- debug: list OrderShop rows (admin only)
+router.get('/order_shops', auth, adminOnly, async (req, res) => {
+  console.log('admin order_shops called', req.query);
+  try{
+    const { OrderShop, Order, User } = require('../models');
+    const where = {};
+    if(req.query.order_id) where.order_id = Number(req.query.order_id);
+    if(req.query.merchant_id) where.merchant_id = Number(req.query.merchant_id);
+    if(req.query.status) where.status = req.query.status;
+
+    const rows = await OrderShop.findAll({ where, include: [ { model: Order }, { model: User, as: 'merchant', attributes: ['id','username'] } ], order: [['create_time','DESC']] });
+    return res.json({ ok: true, data: rows });
+  }catch(e){
+    console.error('admin list order_shops error', e && e.stack ? e.stack : e);
+    return res.status(500).json({ error: 'server error', detail: e && e.message ? e.message : String(e) });
+  }
+});
+
+// ========== 商家申请审核相关 ==========
+// GET /api/admin/merchants/pending  列出待审核的商家申请
+router.get('/merchants/pending', auth, adminOnly, async (req, res) => {
+  try {
+    const { User } = require('../models');
+    // 假定申请商家是用户注册后 role='merchant' 且 status='pending'
+    const rows = await User.findAll({ where: { role: 'merchant', status: 'pending' }, attributes: ['id','username','phone','email','role','status','create_time'] , order: [['create_time','DESC']] });
+    return res.json({ ok: true, data: rows });
+  } catch (e) {
+    console.error('admin list pending merchants error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// POST /api/admin/merchants/:id/approve  审核通过
+router.post('/merchants/:id/approve', auth, adminOnly, async (req, res) => {
+  try {
+    const uid = Number(req.params.id);
+    const { User } = require('../models');
+    const user = await User.findByPk(uid);
+    if (!user) return res.status(404).json({ error: 'user not found' });
+    // 将用户状态置为 active，确保 role 为 merchant
+    user.status = 'active';
+    user.role = 'merchant';
+    await user.save();
+    return res.json({ ok: true });
+  } catch (e) {
+    console.error('admin approve merchant error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// POST /api/admin/merchants/:id/reject  拒绝申请（可选 reason）
+router.post('/merchants/:id/reject', auth, adminOnly, async (req, res) => {
+  try {
+    const uid = Number(req.params.id);
+    const { reason } = req.body;
+    const { User } = require('../models');
+    const user = await User.findByPk(uid);
+    if (!user) return res.status(404).json({ error: 'user not found' });
+    // 将角色恢复为 customer，并将 status 设为 locked（或保持 customer）
+    user.role = 'customer';
+    user.status = 'locked';
+    await user.save();
+    // 可选：记录拒绝原因到日志表（如果存在）
+    return res.json({ ok: true });
+  } catch (e) {
+    console.error('admin reject merchant error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
 

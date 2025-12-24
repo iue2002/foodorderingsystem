@@ -9,6 +9,8 @@ module.exports = (sequelize) => {
     description: { type: DataTypes.TEXT, allowNull: true },
     status: { type: DataTypes.TINYINT, defaultValue: 1 },
     category_id: { type: DataTypes.INTEGER, allowNull: true },
+    // merchant_id: references user.id for the merchant who owns this dish (nullable for platform/global items)
+    merchant_id: { type: DataTypes.INTEGER, allowNull: true },
     stock: { type: DataTypes.INTEGER, defaultValue: 0 },
     sales: { type: DataTypes.INTEGER, defaultValue: 0 },
     available_from: { type: DataTypes.DATE, allowNull: true },

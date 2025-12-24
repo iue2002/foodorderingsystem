@@ -1,0 +1,224 @@
+---
+description: 
+alwaysApply: true
+enabled: true
+updatedAt: 2025-12-24T04:28:28.971Z
+provider: 
+---
+
+# 食物点餐系统 Flutter 项目规则
+
+## 项目概述
+这是一个基于 Flutter 的食物点餐系统，包含：
+- 前端：Flutter 应用（支持移动端、桌面端、Web）
+- 后端：Node.js + MySQL（端口 3000）
+
+## 重要：ScreenUtil 已完全移除
+
+### 背景
+项目最初使用 `flutter_screenutil` 包进行响应式适配，但这导致以下问题：
+- UI 错位（元素位置不正确）
+- 字体超级大（`.sp()` 方法在桌面/Web 环境下异常放大）
+- 运行时崩溃（LateInitializationError）
+
+### 当前状态
+`flutter_screenutil` 包已从项目中完全移除，包括：
+- `pubspec.yaml` 中的依赖
+- 所有 `.dart` 文件中的导入
+- 所有 `.sp()`, `.w()`, `.h()`, `.r()` 方法的调用
+
+### 代码修改规则
+**任何时候修改 `.dart` 文件时，严禁使用以下模式：**
+- ❌ `import 'package:flutter_screenutil/flutter_screenutil.dart';`
+- ❌ `.sp()` - 字体大小
+- ❌ `.w()` - 宽度
+- ❌ `.h()` - 高度
+- ❌ `.r()` - 圆角半径
+
+**必须使用替代方案：**
+
+#### 尺寸值使用固定值
+- ❌ `EdgeInsets.all(16.w)` → ✅ `const EdgeInsets.all(16)`
+- ❌ `SizedBox(height: 8.h)` → ✅ `const SizedBox(height: 8)`
+- ❌ `Container(width: 60.w, height: 60.w)` → ✅ `Container(width: 60, height: 60)`
+
+#### 字体大小使用 AppTheme 常量
+```dart
+// AppTheme.fontSize 常量定义
+fontSizeCaption: 12,
+fontSizeSmall: 14,
+fontSizeMedium: 16,
+fontSizeLarge: 18,
+fontSizeXLarge: 20,
+fontSizeXXLarge: 24
+```
+
+- ❌ `fontSize: 14.sp` → ✅ `fontSize: AppTheme.fontSizeSmall`
+- ❌ `fontSize: 18.sp` → ✅ `fontSize: AppTheme.fontSizeLarge`
+- ❌ `fontSize: 24.sp` → ✅ `fontSize: AppTheme.fontSizeXXLarge`
+
+#### 圆角半径使用固定值
+- ❌ `BorderRadius.circular(12.r)` → ✅ `BorderRadius.circular(12)`
+
+## AppTheme 使用规范
+
+### 颜色常量
+```dart
+// 基础颜色
+AppTheme.background      // 背景色
+AppTheme.surface         // 表面色（卡片、AppBar）
+AppTheme.primaryOrange   // 主色调（橙色）
+AppTheme.textPrimary     // 主要文字颜色
+AppTheme.textSecondary   // 次要文字颜色
+AppTheme.border         // 边框颜色
+AppTheme.successGreen    // 成功/绿色
+AppTheme.warningYellow   // 警告/黄色
+AppTheme.infoBlue       // 信息/蓝色
+```
+
+### 圆角常量
+```dart
+AppTheme.radiusSmall   // 小圆角（8）
+AppTheme.radiusMedium  // 中等圆角（12）
+AppTheme.radiusLarge   // 大圆角（16）
+```
+
+### 字体大小常量
+```dart
+AppTheme.fontSizeCaption  // 说明文字（12）
+AppTheme.fontSizeSmall   // 小号文字（14）
+AppTheme.fontSizeMedium  // 中等文字（16）
+AppTheme.fontSizeLarge   // 大号文字（18）
+AppTheme.fontSizeXLarge // 超大文字（20）
+AppTheme.fontSizeXXLarge // 特大文字（24）
+```
+
+## 代码修改注意事项
+
+### 语法和括号检查清单
+修改任何 `.dart` 文件前，必须检查：
+
+1. **导入语句**
+   - ✅ 确保所有必需的导入都存在
+   - ✅ 移除未使用的导入
+
+2. **括号匹配**
+   - ✅ 所有的 `(` 都有对应的 `)`
+   - ✅ 所有的 `{` 都有对应的 `}`
+   - ✅ 所有的 `[` 都有对应的 `]`
+
+3. **逗号分隔**
+   - ✅ 参数列表中参数之间用逗号分隔
+   - ✅ 集合/列表元素之间用逗号分隔
+
+4. **const 使用**
+   - ✅ 对于固定值使用 `const` 提高性能
+   - ✅ 示例：`const EdgeInsets.all(16)` 而非 `EdgeInsets.all(16)`
+
+5. **关键字检查**
+   - ✅ `const`、`final`、`late` 等关键字使用正确
+   - ✅ `required` 参数标记正确
+
+### 修改后验证
+每次修改文件后，必须：
+1. 使用 `read_lints` 工具检查是否有语法错误
+2. 确认没有 `flutter_screenutil` 相关代码残留
+3. 运行 `flutter run -d edge` 验证应用能正常启动
+
+## 关键文件路径
+
+### 主要页面
+- [lib/main.dart](mdc:lib/main.dart) - 应用入口
+- [lib/pages/home/user_home_page.dart](mdc:lib/pages/home/user_home_page.dart) - 用户首页
+- [lib/pages/home/dish_list_page.dart](mdc:lib/pages/home/dish_list_page.dart) - 菜品列表
+- [lib/pages/merchant/merchant_home_page.dart](mdc:lib/pages/merchant/merchant_home_page.dart) - 商家首页
+- [lib/pages/admin/admin_home_page.dart](mdc:lib/pages/admin/admin_home_page.dart) - 管理员首页
+
+### Widget 组件
+- [lib/widgets/search_bar.dart](mdc:lib/widgets/search_bar.dart) - 搜索栏
+- [lib/widgets/category_tabs.dart](mdc:lib/widgets/category_tabs.dart) - 分类标签
+
+### 主题和工具
+- [lib/theme.dart](mdc:lib/theme.dart) - AppTheme 定义
+- [lib/utils/responsive.dart](mdc:lib/utils/responsive.dart) - 响应式工具（不含 ScreenUtil）
+
+### Provider 状态管理
+- [lib/providers/auth_provider.dart](mdc:lib/providers/auth_provider.dart) - 认证
+- [lib/providers/dish_provider.dart](mdc:lib/providers/dish_provider.dart) - 菜品
+- [lib/providers/cart_provider.dart](mdc:lib/providers/cart_provider.dart) - 购物车
+- [lib/providers/order_provider.dart](mdc:lib/providers/order_provider.dart) - 订单
+- [lib/providers/address_provider.dart](mdc:lib/providers/address_provider.dart) - 地址
+- [lib/providers/review_provider.dart](mdc:lib/providers/review_provider.dart) - 评价
+- [lib/providers/admin_provider.dart](mdc:lib/providers/admin_provider.dart) - 管理员
+
+### API 服务
+- [lib/services/api.dart](mdc:lib/services/api.dart) - API 服务配置
+- [lib/services/router_service.dart](mdc:lib/services/router_service.dart) - 路由服务
+
+## 后端集成
+
+### API 基础信息
+- 基础 URL：`http://localhost:3000/api`
+- 认证方式：JWT Bearer Token
+- 数据库：MySQL（所有计算在数据库层完成）
+
+### 已验证的 Provider
+所有 Provider 已配置为使用真实后端 API，无需修改：
+- `AuthProvider.login()` - 登录并保存 token
+- `AuthProvider.register()` - 注册
+- `DishProvider.loadDishes()` - 加载菜品列表
+- `DishProvider.loadCategories()` - 加载分类
+- 等等...
+
+### API 文档参考
+详细的 API 文档位于 [FRONTEND_API_DOC.md](mdc:FRONTEND_API_DOC.md)，包含所有接口的：
+- 路径和方法
+- 请求参数和示例
+- 响应格式
+- 鉴权要求
+- 前端使用建议
+
+## 常见错误和解决方案
+
+### LateInitializationError
+**原因**：使用 `late` 声明的变量在使用前未初始化
+
+**解决方案**：
+- 在构造函数或 `initState` 中初始化
+- 或改为使用可空类型 `Type?` 配合空安全运算符 `?.`
+
+### UI 错位和字体过大
+**原因**：使用了 `flutter_screenutil` 的响应式方法
+
+**解决方案**：
+- 使用固定尺寸值
+- 使用 `AppTheme` 常量
+- 移除所有 `.sp()`, `.w()`, `.h()`, `.r()` 调用
+
+### 应用启动后立即退出
+**原因**：可能是路由配置错误或 Provider 初始化问题
+
+**检查项**：
+- `RouterService.createRouter()` 返回的路由配置是否正确
+- `AuthProvider` 的初始状态是否有效
+- 页面导航逻辑是否正确
+
+## 开发工作流
+
+1. **修改代码** → 2. **使用 read_lints 检查** → 3. **运行 flutter run -d edge** → 4. **验证功能**
+
+## 运行命令
+
+```bash
+# 启动后端
+cd server && npm start
+
+# 启动前端（Web）
+flutter run -d edge
+
+# 启动前端（Windows - 需要开发者模式）
+flutter run -d windows
+
+# 启动前端（移动设备）
+flutter run -d <device_id>
+```

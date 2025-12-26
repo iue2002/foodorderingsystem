@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../theme.dart';
 import '../../services/api.dart';
 import '../../services/auth_service.dart';
+import '../../services/upload_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../widgets/adaptive_image.dart';
 
 class MerchantSettingsPage extends StatefulWidget {
   const MerchantSettingsPage({super.key});
@@ -13,6 +17,7 @@ class MerchantSettingsPage extends StatefulWidget {
 class _MerchantSettingsPageState extends State<MerchantSettingsPage> {
   Map<String, dynamic>? _user;
   bool _loading = true;
+  bool isUploadingAvatar = false;
 
   @override
   void initState() {
@@ -104,53 +109,46 @@ class _MerchantSettingsPageState extends State<MerchantSettingsPage> {
   }
 
   Future<void> _updateAvatar() async {
-    final controller = TextEditingController(
-      text: _user?['avatar']?.toString() ?? '',
-    );
-    final confirmed = await showDialog<bool?>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('修改头像'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            hintText: '请输入头像 URL',
-            prefixIcon: Icon(Icons.image),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryOrange,
-            ),
-            child: const Text('保存'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      final uid = await AuthService.getCurrentUserId();
-      if (uid != null) {
-        final resp = await ApiService.updateUser(uid, {
-          'avatar': controller.text,
-        });
-        if (resp.data['ok'] == true) {
-          await _load();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('头像已更新'),
-                backgroundColor: AppTheme.successGreen,
-              ),
-            );
+    setState(() => isUploadingAvatar = true);
+    try {
+      final url = await UploadService.pickAndUploadImage(
+        type: 'avatars',
+      );
+      if (url != null) {
+        final uid = await AuthService.getCurrentUserId();
+        if (uid != null) {
+          final resp = await ApiService.updateUser(uid, {
+            'avatar': url,
+          });
+          if (resp.data['ok'] == true) {
+            // 更新Provider中的用户信息
+            if (mounted) {
+              final authProvider = Provider.of<AuthProvider>(context, listen: false);
+              await authProvider.updateAvatar(url);
+            }
+            await _load();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('头像已更新'),
+                  backgroundColor: AppTheme.successGreen,
+                ),
+              );
+            }
           }
         }
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('上传失败: $e'),
+            backgroundColor: AppTheme.errorRed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => isUploadingAvatar = false);
     }
   }
 
@@ -224,33 +222,74 @@ class _MerchantSettingsPageState extends State<MerchantSettingsPage> {
                       child: Column(
                         children: [
                           // 头像
-                          Container(
-                            width: 80,
-                            height: 80,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              shape: BoxShape.circle,
-                            ),
-                            child: _user!['avatar'] != null &&
-                                    (_user!['avatar'] ?? '') != ''
-                                ? ClipOval(
-                                    child: Image.network(
-                                      _user!['avatar'],
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) {
-                                        return const Icon(
+                          GestureDetector(
+                            onTap: _updateAvatar,
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: 80,
+                                  height: 80,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.2),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: _user!['avatar'] != null &&
+                                          (_user!['avatar'] ?? '') != ''
+                                      ? ClipOval(
+                                          child: AdaptiveImage(
+                                            url: _user!['avatar'],
+                                            width: 80,
+                                            height: 80,
+                                            borderRadius: 0,
+                                            fit: BoxFit.cover,
+                                          ),
+                                        )
+                                      : const Icon(
                                           Icons.person,
                                           size: 40,
                                           color: Colors.white,
-                                        );
-                                      },
+                                        ),
+                                ),
+                                if (isUploadingAvatar)
+                                  Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.5),
+                                      shape: BoxShape.circle,
                                     ),
-                                  )
-                                : const Icon(
-                                    Icons.person,
-                                    size: 40,
-                                    color: Colors.white,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    ),
                                   ),
+                                if (!isUploadingAvatar)
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(6),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(0.2),
+                                            blurRadius: 4,
+                                          ),
+                                        ],
+                                      ),
+                                      child: Icon(
+                                        Icons.camera_alt,
+                                        size: 18,
+                                        color: AppTheme.primaryOrange,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                           const SizedBox(height: 12),
                           // 用户名

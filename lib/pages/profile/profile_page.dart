@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../theme.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/upload_service.dart';
+import '../../widgets/adaptive_image.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -9,6 +13,8 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  bool isUploadingAvatar = false;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -46,23 +52,100 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildUserInfoCard() {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final user = authProvider.user;
+    
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
             // 头像
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                color: AppTheme.primaryOrange.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
-              ),
-              child: Icon(
-                Icons.person,
-                size: 30,
-                color: AppTheme.primaryOrange,
+            GestureDetector(
+              onTap: () async {
+                setState(() => isUploadingAvatar = true);
+                try {
+                  final url = await UploadService.pickAndUploadImage(
+                    type: 'avatars',
+                  );
+                  if (url != null && mounted) {
+                    await authProvider.updateAvatar(url);
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('头像更新成功')),
+                      );
+                    }
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('上传失败: $e')),
+                    );
+                  }
+                } finally {
+                  if (mounted) setState(() => isUploadingAvatar = false);
+                }
+              },
+              child: Stack(
+                children: [
+                  Container(
+                    width: 60,
+                    height: 60,
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryOrange.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+                    ),
+                    child: user?.avatar != null && (user!.avatar as String).isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+                            child: AdaptiveImage(
+                              url: user.avatar,
+                              width: 60,
+                              height: 60,
+                              borderRadius: 0,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Icon(
+                            Icons.person,
+                            size: 30,
+                            color: AppTheme.primaryOrange,
+                          ),
+                  ),
+                  if (isUploadingAvatar)
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+                      ),
+                      child: const Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      ),
+                    ),
+                  // 摄像机图标提示
+                  if (!isUploadingAvatar)
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryOrange,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
 
@@ -74,7 +157,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '张三',
+                    user?.username ?? '用户',
                     style: const TextStyle(
                       fontSize: AppTheme.fontSizeXLarge,
                       fontWeight: FontWeight.bold,
@@ -83,31 +166,32 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '138****0000',
+                    user?.phone ?? '',
                     style: const TextStyle(
                       fontSize: AppTheme.fontSizeMedium,
                       color: AppTheme.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryOrange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-                    ),
-                    child: const Text(
-                      'VIP会员',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontSizeSmall,
-                        color: AppTheme.primaryOrange,
-                        fontWeight: FontWeight.w500,
+                  if (user?.role == 'merchant')
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryOrange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                      ),
+                      child: const Text(
+                        '商家',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeSmall,
+                          color: AppTheme.primaryOrange,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

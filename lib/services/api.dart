@@ -16,6 +16,9 @@ class ApiService {
     return 'http://192.168.1.8:3000/api';
   }
 
+  // 公共访问器：供工程中其它模块读取当前 baseUrl（避免直接访问私有成员）
+  static String get baseUrl => _baseUrl;
+
   static final Dio dio = Dio(
     BaseOptions(
       baseUrl: _baseUrl,

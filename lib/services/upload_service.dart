@@ -58,7 +58,11 @@ class UploadService {
 
       if (response.data['ok'] == true) {
         final String relativeUrl = response.data['data']['url'];
-        return ApiService.baseUrl + relativeUrl;
+        // 移除开头的斜杠并拼接URL
+        final cleanUrl = relativeUrl.startsWith('/') ? relativeUrl.substring(1) : relativeUrl;
+        // 从baseUrl中移除/api，因为uploads接口不在api下
+        final base = ApiService.baseUrl.replaceAll('/api', '');
+        return base.endsWith('/') ? base + cleanUrl : base + '/' + cleanUrl;
       } else {
         throw Exception(response.data['error'] ?? '上传失败');
       }

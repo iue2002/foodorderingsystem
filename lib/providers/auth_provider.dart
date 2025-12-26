@@ -218,6 +218,28 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
+  // 更新头像
+  Future<void> updateAvatar(String avatarUrl) async {
+    if (_user == null) return;
+    final updatedUser = UserModel(
+      id: _user!.id,
+      username: _user!.username,
+      phone: _user!.phone,
+      email: _user!.email,
+      avatar: avatarUrl,
+      status: _user!.status,
+      lastLoginTime: _user!.lastLoginTime,
+      role: _user!.role,
+      createTime: _user!.createTime,
+      shopName: _user!.shopName,
+      shopAvatar: _user!.shopAvatar,
+      shopDescription: _user!.shopDescription,
+      categoryId: _user!.categoryId,
+      shopStatus: _user!.shopStatus,
+    );
+    await updateUserInfo(updatedUser);
+  }
+
   // 检查资源所有权
   bool canAccessResource(int resourceUserId) {
     if (isAdmin) return true;

@@ -3,6 +3,7 @@ const router = express.Router();
 const { sequelize, Dish, Order, OrderDetail, OrderShop } = require('../models');
 const auth = require('../middleware/auth');
 const merchantOnly = require('../middleware/merchant');
+const { deleteImage } = require('../utils/fileUtils');
 
 // GET /api/merchant/dishes  -- list dishes belonging to current merchant
 router.get('/dishes', auth, merchantOnly, async (req, res) => {
@@ -59,6 +60,12 @@ router.put('/dishes/:id', auth, merchantOnly, async (req, res) => {
     if(!d) return res.status(404).json({ error: 'not found' });
     const merchantId = req.user.id;
     if(d.merchant_id !== merchantId && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+    
+    // 如果更新了图片，删除旧图片
+    if (req.body.image && d.image && d.image !== req.body.image) {
+      deleteImage(d.image);
+    }
+    
     // 防止商家通过请求修改 merchant_id/shop_id
     const toUpdate = { ...req.body };
     delete toUpdate.merchant_id;
@@ -79,6 +86,12 @@ router.delete('/dishes/:id', auth, merchantOnly, async (req, res) => {
     if(!d) return res.status(404).json({ error: 'not found' });
     const merchantId = req.user.id;
     if(d.merchant_id !== merchantId && req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+    
+    // 删除菜品前，先删除关联的图片
+    if (d.image) {
+      deleteImage(d.image);
+    }
+    
     await d.destroy();
     return res.json({ ok: true });
   }catch(e){

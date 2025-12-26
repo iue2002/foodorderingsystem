@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 import '../../services/api.dart';
 import '../../services/upload_service.dart';
 import '../../theme.dart';
@@ -90,6 +92,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
     );
     int? selectedCategoryId = dish != null ? dish['category_id'] : _categories.isNotEmpty ? _categories[0]['id'] : null;
     bool isUploading = false;
+    bool isCropping = false;
 
     final ok = await showModalBottomSheet<bool>(
       context: context,
@@ -97,27 +100,17 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Container(
+          height: MediaQuery.of(ctx).size.height * 0.85,
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: SafeArea(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                // 顶部拖动指示器
+                // 标题栏
                 Container(
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.textDisabled,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                // 标题
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Row(
                     children: [
                       Text(
@@ -186,7 +179,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                 ),
                 const Divider(height: 1),
                 // 表单内容
-                Flexible(
+                Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: Column(
@@ -199,14 +192,49 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                           onTap: () async {
                             setModalState(() => isUploading = true);
                             try {
-                              final url = await UploadService.pickAndUploadImage(
-                                type: 'dishes',
+                              final XFile? image = await ImagePicker().pickImage(
+                                source: ImageSource.gallery,
+                                imageQuality: 100,
                               );
-                              if (url != null) {
-                                setModalState(() {
-                                  selectedImageUrl = url;
-                                  imageCtl.text = url;
-                                });
+                              
+                              if (image == null) {
+                                setModalState(() => isUploading = false);
+                                return;
+                              }
+
+                              setModalState(() => isCropping = true);
+
+                              final CroppedFile? croppedFile = await ImageCropper().cropImage(
+                                sourcePath: image.path,
+                                aspectRatio: const CropAspectRatio(ratioX: 4.0, ratioY: 3.0),
+                                uiSettings: [
+                                  AndroidUiSettings(
+                                    toolbarTitle: '裁剪图片',
+                                    toolbarColor: AppTheme.primaryOrange,
+                                    toolbarWidgetColor: Colors.white,
+                                    statusBarColor: AppTheme.primaryOrange,
+                                    lockAspectRatio: true,
+                                  ),
+                                  IOSUiSettings(
+                                    title: '裁剪图片',
+                                    cancelButtonTitle: '取消',
+                                    doneButtonTitle: '完成',
+                                    aspectRatioLockEnabled: true,
+                                    resetAspectRatioEnabled: false,
+                                  ),
+                                ],
+                              );
+
+                              if (!mounted) return;
+
+                              if (croppedFile != null) {
+                                final url = await UploadService.uploadImageFile(croppedFile, 'dishes');
+                                if (url != null) {
+                                  setModalState(() {
+                                    selectedImageUrl = url;
+                                    imageCtl.text = url;
+                                  });
+                                }
                               }
                             } catch (e) {
                               if (mounted) {
@@ -215,7 +243,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                                 );
                               }
                             } finally {
-                              setModalState(() => isUploading = false);
+                              setModalState(() {
+                                isUploading = false;
+                                isCropping = false;
+                              });
                             }
                           },
                           onClear: () {
@@ -225,43 +256,119 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             });
                           },
                         ),
-                        const SizedBox(height: 16),
-                        _buildFormField(
+                        const SizedBox(height: 20),
+                        // 菜品名称
+                        TextField(
                           controller: nameCtl,
-                          label: '菜品名称',
-                          icon: Icons.fastfood,
-                          placeholder: '请输入菜品名称',
+                          decoration: InputDecoration(
+                            labelText: '菜品名称',
+                            hintText: '请输入菜品名称',
+                            prefixIcon: const Icon(Icons.fastfood, size: 20),
+                            filled: true,
+                            fillColor: AppTheme.background,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 16),
-                        _buildFormField(
-                          controller: priceCtl,
-                          label: '价格',
-                          icon: Icons.attach_money,
-                          placeholder: '请输入价格',
-                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        // 价格和分类
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: priceCtl,
+                                decoration: InputDecoration(
+                                  labelText: '价格',
+                                  hintText: '请输入价格',
+                                  prefixIcon: const Icon(Icons.attach_money, size: 20),
+                                  filled: true,
+                                  fillColor: AppTheme.background,
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                                  ),
+                                ),
+                                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildCategoryDropdown(
+                                selectedCategoryId: selectedCategoryId,
+                                categories: _categories,
+                                onChanged: (value) {
+                                  setModalState(() => selectedCategoryId = value);
+                                },
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
-                        _buildCategoryDropdown(
-                          selectedCategoryId: selectedCategoryId,
-                          categories: _categories,
-                          onChanged: (value) {
-                            setModalState(() => selectedCategoryId = value);
-                          },
-                        ),
-                        const SizedBox(height: 16),
-                        _buildFormField(
+                        // 菜品描述
+                        TextField(
                           controller: descCtl,
-                          label: '菜品描述',
-                          icon: Icons.description,
-                          placeholder: '请输入菜品描述',
+                          decoration: InputDecoration(
+                            labelText: '菜品描述',
+                            hintText: '请输入菜品描述',
+                            prefixIcon: const Icon(Icons.description, size: 20),
+                            filled: true,
+                            fillColor: AppTheme.background,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                            ),
+                          ),
                           maxLines: 3,
                         ),
                         const SizedBox(height: 16),
-                        _buildFormField(
+                        // 库存
+                        TextField(
                           controller: stockCtl,
-                          label: '库存数量',
-                          icon: Icons.inventory_2_outlined,
-                          placeholder: '请输入库存',
+                          decoration: InputDecoration(
+                            labelText: '库存数量',
+                            hintText: '请输入库存',
+                            prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20),
+                            filled: true,
+                            fillColor: AppTheme.background,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                            ),
+                          ),
                           keyboardType: TextInputType.number,
                         ),
                         const SizedBox(height: 20),
@@ -271,7 +378,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                 ),
                 // 底部按钮
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     boxShadow: [
@@ -584,143 +691,6 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
     );
   }
 
-  Widget _buildFormField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    required String placeholder,
-    int maxLines = 1,
-    TextInputType? keyboardType,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.background,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TextField(
-        controller: controller,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: placeholder,
-          prefixIcon: Icon(icon, color: AppTheme.textSecondary),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-          labelStyle: TextStyle(
-            color: AppTheme.textSecondary,
-            fontSize: AppTheme.fontSizeMedium,
-          ),
-          hintStyle: TextStyle(
-            color: AppTheme.textDisabled,
-          ),
-        ),
-        maxLines: maxLines,
-        keyboardType: keyboardType,
-        style: TextStyle(
-          fontSize: AppTheme.fontSizeMedium,
-          color: AppTheme.textPrimary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImagePicker({
-    String? imageUrl,
-    required bool isUploading,
-    required VoidCallback onTap,
-    required VoidCallback onClear,
-  }) {
-    return Container(
-      height: 200,
-      decoration: BoxDecoration(
-        color: AppTheme.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.border,
-          width: 1,
-        ),
-      ),
-      child: Stack(
-        children: [
-          if (imageUrl != null && imageUrl.isNotEmpty)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: AdaptiveImage(
-                url: imageUrl,
-                width: double.infinity,
-                height: double.infinity,
-                borderRadius: 0,
-                fit: BoxFit.cover,
-              ),
-            )
-          else
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_photo_alternate_outlined,
-                    size: 48,
-                    color: AppTheme.textDisabled,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '点击上传菜品图片',
-                    style: TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: AppTheme.fontSizeMedium,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (isUploading)
-            Container(
-              color: Colors.black.withOpacity(0.5),
-              child: const Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-            ),
-          if (imageUrl != null && imageUrl.isNotEmpty && !isUploading)
-            Positioned(
-              top: 8,
-              right: 8,
-              child: GestureDetector(
-                onTap: onClear,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildCategoryDropdown({
     required int? selectedCategoryId,
     required List<dynamic> categories,
@@ -768,6 +738,99 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
           }).toList(),
           onChanged: onChanged,
         ),
+      ),
+    );
+  }
+
+  Widget _buildImagePicker({
+    String? imageUrl,
+    required bool isUploading,
+    required VoidCallback onTap,
+    required VoidCallback onClear,
+  }) {
+    return Container(
+      height: 180,
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.border,
+          width: 1,
+        ),
+      ),
+      child: Stack(
+        children: [
+          if (imageUrl != null && imageUrl!.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AdaptiveImage(
+                url: imageUrl,
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: 0,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 48,
+                    color: AppTheme.textDisabled,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '点击上传菜品图片',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: AppTheme.fontSizeMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (isUploading)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+            ),
+          if (imageUrl != null && imageUrl!.isNotEmpty && !isUploading)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: GestureDetector(
+                onTap: onClear,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

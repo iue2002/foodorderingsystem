@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 require('dotenv').config();
 const app = express();
 const cors = require('cors');
@@ -8,6 +9,8 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '16mb' }));
 // also accept urlencoded bodies with the same limit
 app.use(express.urlencoded({ extended: true, limit: '16mb' }));
+// 静态文件服务
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 // global error handlers for debugging
 process.on('uncaughtException', (err) => {
 	console.error('UNCAUGHT EXCEPTION', err && err.stack ? err.stack : err);
@@ -34,6 +37,8 @@ const reviewsRoute = require('./routes/reviews');
 app.use('/api/reviews', reviewsRoute);
 const couponsRoute = require('./routes/coupons');
 app.use('/api/coupons', couponsRoute);
+const uploadRoute = require('./routes/upload');
+app.use('/api/upload', uploadRoute);
 // merchant routes (merchant role)
 const merchantRoute = require('./routes/merchant');
 app.use('/api/merchant', merchantRoute);

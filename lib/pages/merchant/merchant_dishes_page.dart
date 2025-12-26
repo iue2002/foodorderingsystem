@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../services/api.dart';
+import '../../services/upload_service.dart';
 import '../../theme.dart';
 import '../../widgets/adaptive_image.dart';
 
@@ -20,6 +23,12 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
   @override
   void initState() {
     super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        systemNavigationBarColor: Colors.transparent,
+      ),
+    );
     _load();
   }
 
@@ -59,65 +68,382 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       text: dish != null ? dish['price'].toString() : '',
     );
     final imageCtl = TextEditingController(text: dish?['image'] ?? '');
+    String? selectedImageUrl = dish?['image'];
     final descCtl = TextEditingController(text: dish?['description'] ?? '');
     final stockCtl = TextEditingController(
       text: dish != null ? (dish['stock'] ?? 0).toString() : '0',
     );
+    bool isUploading = false;
 
-    final ok = await showDialog<bool>(
+    final ok = await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(dish == null ? '新建菜品' : '编辑菜品'),
-        content: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 12.0,
-              vertical: 8.0,
-            ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: SafeArea(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: nameCtl,
-                  decoration: const InputDecoration(labelText: '名称'),
+                // 顶部拖动指示器
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.textDisabled,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: priceCtl,
-                  decoration: const InputDecoration(labelText: '价格'),
-                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                // 标题
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      Text(
+                        dish == null ? '新建菜品' : '编辑菜品',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeXLarge,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      // 下架按钮（仅编辑时显示）
+                      if (dish != null)
+                        TextButton.icon(
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('确认下架'),
+                                content: const Text('确定要下架该菜品吗？'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('取消'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppTheme.errorRed,
+                                    ),
+                                    child: const Text('下架'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true) {
+                              try {
+                                final data = {'stock': 0};
+                                final resp = await ApiService.updateMerchantDish(dish['id'], data);
+                                if (resp.data['ok'] == true) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('已下架')),
+                                    );
+                                  }
+                                  if (mounted) Navigator.pop(ctx, false);
+                                  await _load();
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('操作失败: $e')),
+                                  );
+                                }
+                              }
+                            }
+                          },
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('下架'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppTheme.errorRed,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: imageCtl,
-                  decoration: const InputDecoration(labelText: '图片 URL'),
+                const Divider(height: 1),
+                // 表单内容
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // 图片上传区域
+                        _buildImagePicker(
+                          imageUrl: selectedImageUrl,
+                          isUploading: isUploading,
+                          onTap: () async {
+                            setModalState(() => isUploading = true);
+                            try {
+                              final url = await UploadService.pickAndUploadImage(
+                                type: 'dishes',
+                              );
+                              if (url != null) {
+                                setModalState(() {
+                                  selectedImageUrl = url;
+                                  imageCtl.text = url;
+                                });
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('上传失败: $e')),
+                                );
+                              }
+                            } finally {
+                              setModalState(() => isUploading = false);
+                            }
+                          },
+                          onClear: () {
+                            setModalState(() {
+                              selectedImageUrl = null;
+                              imageCtl.text = '';
+                            });
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormField(
+                          controller: nameCtl,
+                          label: '菜品名称',
+                          icon: Icons.fastfood,
+                          placeholder: '请输入菜品名称',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormField(
+                          controller: priceCtl,
+                          label: '价格',
+                          icon: Icons.attach_money,
+                          placeholder: '请输入价格',
+                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormField(
+                          controller: imageCtl,
+                          label: '图片链接',
+                          icon: Icons.link,
+                          placeholder: '或直接输入图片URL',
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormField(
+                          controller: descCtl,
+                          label: '菜品描述',
+                          icon: Icons.description,
+                          placeholder: '请输入菜品描述',
+                          maxLines: 3,
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormField(
+                          controller: stockCtl,
+                          label: '库存数量',
+                          icon: Icons.inventory_2_outlined,
+                          placeholder: '请输入库存',
+                          keyboardType: TextInputType.number,
+                        ),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: descCtl,
-                  decoration: const InputDecoration(labelText: '描述'),
-                  maxLines: 3,
+
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 顶部拖动指示器
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.textDisabled,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: stockCtl,
-                  decoration: const InputDecoration(labelText: '库存'),
-                  keyboardType: TextInputType.number,
+              ),
+              // 标题
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text(
+                      dish == null ? '新建菜品' : '编辑菜品',
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeXLarge,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    const Spacer(),
+                    // 下架按钮（仅编辑时显示）
+                    if (dish != null)
+                      TextButton.icon(
+                        onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('确认下架'),
+                              content: const Text('确定要下架该菜品吗？'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('取消'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.errorRed,
+                                  ),
+                                  child: const Text('下架'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirm == true) {
+                            try {
+                              final data = {'stock': 0};
+                              final resp = await ApiService.updateMerchantDish(dish['id'], data);
+                              if (resp.data['ok'] == true) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('已下架')),
+                                  );
+                                }
+                                if (mounted) Navigator.pop(ctx, false);
+                                await _load();
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('操作失败: $e')),
+                                );
+                              }
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.delete_outline),
+                        label: const Text('下架'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.errorRed,
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const Divider(height: 1),
+              // 表单内容
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildFormField(
+                        controller: nameCtl,
+                        label: '菜品名称',
+                        icon: Icons.fastfood,
+                        placeholder: '请输入菜品名称',
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFormField(
+                        controller: priceCtl,
+                        label: '价格',
+                        icon: Icons.attach_money,
+                        placeholder: '请输入价格',
+                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFormField(
+                        controller: imageCtl,
+                        label: '图片链接',
+                        icon: Icons.image,
+                        placeholder: '请输入图片URL',
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFormField(
+                        controller: descCtl,
+                        label: '菜品描述',
+                        icon: Icons.description,
+                        placeholder: '请输入菜品描述',
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildFormField(
+                        controller: stockCtl,
+                        label: '库存数量',
+                        icon: Icons.inventory_2_outlined,
+                        placeholder: '请输入库存',
+                        keyboardType: TextInputType.number,
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
+              ),
+              // 底部按钮
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('取消'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(ctx, true),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          backgroundColor: AppTheme.primaryOrange,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('保存'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('保存'),
-          ),
-        ],
       ),
     );
 
@@ -237,7 +563,9 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
         elevation: 0,
       ),
       backgroundColor: AppTheme.background,
-      body: _loading
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
@@ -263,6 +591,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                       },
                     ),
             ),
+        ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showEditDialog(null),
         child: const Icon(Icons.add),
@@ -375,6 +704,143 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFormField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    required String placeholder,
+    int maxLines = 1,
+    TextInputType? keyboardType,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: controller,
+        decoration: InputDecoration(
+          labelText: label,
+          hintText: placeholder,
+          prefixIcon: Icon(icon, color: AppTheme.textSecondary),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+          labelStyle: TextStyle(
+            color: AppTheme.textSecondary,
+            fontSize: AppTheme.fontSizeMedium,
+          ),
+          hintStyle: TextStyle(
+            color: AppTheme.textDisabled,
+          ),
+        ),
+        maxLines: maxLines,
+        keyboardType: keyboardType,
+        style: TextStyle(
+          fontSize: AppTheme.fontSizeMedium,
+          color: AppTheme.textPrimary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImagePicker({
+    String? imageUrl,
+    required bool isUploading,
+    required VoidCallback onTap,
+    required VoidCallback onClear,
+  }) {
+    return Container(
+      height: 200,
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.border,
+          width: 1,
+        ),
+      ),
+      child: Stack(
+        children: [
+          if (imageUrl != null && imageUrl.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: AdaptiveImage(
+                url: imageUrl,
+                width: double.infinity,
+                height: double.infinity,
+                borderRadius: 0,
+                fit: BoxFit.cover,
+              ),
+            )
+          else
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 48,
+                    color: AppTheme.textDisabled,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '点击上传菜品图片',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: AppTheme.fontSizeMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (isUploading)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: const Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+            ),
+          if (imageUrl != null && imageUrl.isNotEmpty && !isUploading)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: GestureDetector(
+                onTap: onClear,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

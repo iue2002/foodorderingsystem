@@ -3,33 +3,69 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const auth = require('../middleware/auth');
 
-const uploadDir = path.join(__dirname, '..', 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
+// 配置存储
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadDir);
+  destination: (req, file, cb) => {
+    const type = req.body.type || 'dishes';
+    const uploadPath = path.join(__dirname, '../uploads', type);
+    
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    
+    cb(null, uploadPath);
   },
-  filename: function (req, file, cb) {
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
     const ext = path.extname(file.originalname);
-    const name = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + ext;
-    cb(null, name);
+    cb(null, uniqueSuffix + ext);
   }
 });
 
-const upload = multer({ storage });
+// 过滤文件类型
+const fileFilter = (req, file, cb) => {
+  const allowedTypes = /jpeg|jpg|png|gif|webp/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = allowedTypes.test(file.mimetype);
+  
+  if (extname && mimetype) {
+    return cb(null, true);
+  }
+  cb(new Error('只支持图片格式 (jpeg, jpg, png, gif, webp)'));
+};
 
-// POST /api/upload  上传单个文件，返回 { ok:true, url }
-router.post('/', upload.single('file'), (req, res) => {
+const upload = multer({
+  storage,
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 } // 5MB
+});
+
+// 图片上传接口
+router.post('/', auth, upload.single('file'), (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'no file' });
-    const url = `/uploads/${req.file.filename}`;
-    return res.json({ ok: true, url });
-  } catch (e) {
-    console.error('upload error', e);
-    return res.status(500).json({ error: 'server error' });
+    if (!req.file) {
+      return res.status(400).json({ error: '请上传图片' });
+    }
+    
+    const type = req.body.type || 'dishes';
+    const fileUrl = `/uploads/${type}/${req.file.filename}`;
+    
+    res.json({
+      ok: true,
+      data: {
+        url: fileUrl,
+        filename: req.file.filename
+      }
+    });
+  } catch (error) {
+    console.error('Upload error:', error);
+    res.status(500).json({ error: '上传失败' });
   }
 });
+
+// 静态文件服务
+router.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 module.exports = router;

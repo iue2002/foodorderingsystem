@@ -22,7 +22,7 @@ DishModel _$DishModelFromJson(Map<String, dynamic> json) => $checkedCreate(
       sales: $checkedConvert('sales', (v) => (v as num).toInt()),
       availableFrom: $checkedConvert('available_from', (v) => v as String?),
       availableTo: $checkedConvert('available_to', (v) => v as String?),
-      createTime: $checkedConvert('create_time', (v) => v as String),
+      createTime: $checkedConvert('create_time', (v) => v as String?),
       categoryName: $checkedConvert('category_name', (v) => v as String?),
     );
     return val;

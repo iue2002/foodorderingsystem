@@ -223,6 +223,8 @@ class _MerchantProfilePageState extends State<MerchantProfilePage> {
                         ? const CircularProgressIndicator()
                         : const Text('保存'),
                   ),
+                  // 底部间距，防止底部导航栏遮挡内容
+                  const SizedBox(height: 80),
                 ],
               ),
             ),

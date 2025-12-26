@@ -12,7 +12,7 @@ class UserModel {
   final int? status;
   final String? lastLoginTime;
   final String role;
-  final String createTime;
+  final String? createTime;
 
   // 商家专用字段
   final String? shopName;
@@ -38,8 +38,48 @@ class UserModel {
     this.shopStatus,
   });
 
-  factory UserModel.fromJson(Map<String, dynamic> json) =>
-      _$UserModelFromJson(json);
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    // 处理status字段的类型转换
+    int? statusInt;
+    final status = json['status'];
+    if (status != null) {
+      if (status is int) {
+        statusInt = status;
+      } else if (status is String) {
+        switch (status) {
+          case 'active':
+            statusInt = 1;
+            break;
+          case 'locked':
+          case 'inactive':
+            statusInt = 0;
+            break;
+          case 'pending':
+            statusInt = 2;
+            break;
+          default:
+            statusInt = null;
+        }
+      }
+    }
+
+    // 处理createTime字段
+    String? createTimeStr;
+    final createTime = json['create_time'];
+    if (createTime != null) {
+      if (createTime is String) {
+        createTimeStr = createTime;
+      } else if (createTime is DateTime) {
+        createTimeStr = createTime.toIso8601String();
+      }
+    }
+
+    final map = Map<String, dynamic>.from(json);
+    map['status'] = statusInt;
+    map['createTime'] = createTimeStr;
+
+    return _$UserModelFromJson(map);
+  }
   Map<String, dynamic> toJson() => _$UserModelToJson(this);
 
   bool get isActive => status == 1;

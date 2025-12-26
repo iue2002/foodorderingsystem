@@ -25,9 +25,11 @@ class _CartPageState extends State<CartPage> {
             foregroundColor: AppTheme.textPrimary,
             elevation: 0,
           ),
-          body: cartItems.isEmpty
-              ? _buildEmptyCart()
-              : _buildCartContent(cartProvider),
+          body: SafeArea(
+            child: cartItems.isEmpty
+                ? _buildEmptyCart()
+                : _buildCartContent(cartProvider),
+          ),
         );
       },
     );

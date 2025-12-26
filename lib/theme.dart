@@ -40,27 +40,27 @@ class AppTheme {
 
   // 边距圆角常量
   static const double radiusSmall = 4.0;
-  static const double radiusMedium = 8.0;
-  static const double radiusLarge = 12.0;
-  static const double radiusXLarge = 16.0;
+  static const double radiusMedium = 6.0;
+  static const double radiusLarge = 10.0;
+  static const double radiusXLarge = 14.0;
 
   // 间距常量
-  static const double spacingXSmall = 4.0;
-  static const double spacingSmall = 8.0;
-  static const double spacingMedium = 12.0;
-  static const double spacingLarge = 16.0;
-  static const double spacingXLarge = 20.0;
-  static const double spacingXXLarge = 24.0;
+  static const double spacingXSmall = 3.0;
+  static const double spacingSmall = 7.0;
+  static const double spacingMedium = 10.0;
+  static const double spacingLarge = 14.0;
+  static const double spacingXLarge = 17.0;
+  static const double spacingXXLarge = 20.0;
 
   // 字号常量
-  static const double fontSizeCaption = 10.0;
-  static const double fontSizeSmall = 12.0;
-  static const double fontSizeMedium = 14.0;
-  static const double fontSizeNormal = 16.0;
-  static const double fontSizeLarge = 18.0;
-  static const double fontSizeXLarge = 20.0;
-  static const double fontSizeXXLarge = 22.0;
-  static const double fontSizeXXXLarge = 24.0;
+  static const double fontSizeCaption = 9.0;
+  static const double fontSizeSmall = 10.0;
+  static const double fontSizeMedium = 12.0;
+  static const double fontSizeNormal = 14.0;
+  static const double fontSizeLarge = 15.0;
+  static const double fontSizeXLarge = 17.0;
+  static const double fontSizeXXLarge = 19.0;
+  static const double fontSizeXXXLarge = 20.0;
 
   // Material Design 主题
   static ThemeData get material {

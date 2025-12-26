@@ -39,5 +39,31 @@ const merchantRoute = require('./routes/merchant');
 app.use('/api/merchant', merchantRoute);
  
 
+const os = require('os');
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server started on ${PORT}`));
+// Allow overriding bind host via env var, default to 0.0.0.0 (all interfaces)
+const HOST = process.env.HOST || '0.0.0.0';
+
+app.listen(PORT, HOST, () => {
+	console.log(`Server started on ${HOST}:${PORT}`);
+
+	// print candidate LAN IPv4 addresses to make it easy to connect from other devices
+	const nets = os.networkInterfaces();
+	const addresses = [];
+	for (const name of Object.keys(nets)) {
+		for (const net of nets[name]) {
+			// Skip over non-ipv4 and internal (i.e. 127.0.0.1) addresses
+			if (net.family === 'IPv4' && !net.internal) {
+				addresses.push(net.address);
+			}
+		}
+	}
+
+	if (addresses.length) {
+		console.log('Accessible on your LAN at:');
+		addresses.forEach((addr) => console.log(`  http://${addr}:${PORT}/`));
+	} else {
+		console.log('No non-internal IPv4 addresses found. Use localhost or check network.');
+	}
+});

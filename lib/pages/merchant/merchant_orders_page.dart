@@ -84,7 +84,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                       ],
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.only(left: 12, right: 12, top: 12, bottom: 100),
                       itemCount: _orders.length,
                       itemBuilder: (ctx, i) {
                         final o = _orders[i] as Map<String, dynamic>;

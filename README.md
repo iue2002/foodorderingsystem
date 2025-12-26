@@ -4,13 +4,21 @@
 
 Base URL: http://localhost:3000/api
 
-鉴权
+## 演示账号
+
+所有账号密码统一为：**123**
+
+- 消费者：xf1, xf2, xf3
+- 商家：sj1, sj2, sj3
+- 管理员：ad1, ad2
+
+## 鉴权
 - 登录
   - 请求：POST `/auth/login`
     ```json
     {
-      "username": "admin",
-      "password": "adminpass"
+      "username": "xf1",
+      "password": "123"
     }
     ```
   - 成功响应：200
@@ -18,7 +26,7 @@ Base URL: http://localhost:3000/api
     {
       "ok": true,
       "token": "<JWT token>",
-      "user": { "id": 1, "username": "admin", "role": "admin" }
+      "user": { "id": 1, "username": "xf1", "role": "customer" }
     }
     ```
 

@@ -9,16 +9,20 @@ router.get('/dishes', auth, merchantOnly, async (req, res) => {
   try{
     const merchantId = req.user.id;
     const kw = (req.query.kw || '').trim();
-    if (kw && kw.length > 1) {
-      try {
-        // use fulltext search but restrict to this merchant
-        const sql = `SELECT * FROM dish WHERE merchant_id = :mid AND MATCH(name,description) AGAINST(:kw IN BOOLEAN MODE) ORDER BY id DESC`;
-        const rows = await Dish.sequelize.query(sql, { replacements: { mid: merchantId, kw }, type: Dish.sequelize.QueryTypes.SELECT });
-        return res.json({ ok: true, data: rows });
-      } catch (e) {
-        console.warn('merchant fulltext search failed, falling back', e && e.message ? e.message : e);
-        // fall through to normal findAll
-      }
+    if (kw && kw.length > 0) {
+      // 使用 LIKE 搜索，更兼容
+      const { Op } = require('sequelize');
+      const rows = await Dish.findAll({
+        where: {
+          merchant_id: merchantId,
+          [Op.or]: [
+            { name: { [Op.like]: `%${kw}%` } },
+            { description: { [Op.like]: `%${kw}%` } }
+          ]
+        },
+        order: [['id','DESC']]
+      });
+      return res.json({ ok: true, data: rows });
     }
 
     const rows = await Dish.findAll({ where: { merchant_id: merchantId }, order: [['id','DESC']] });
@@ -170,6 +174,28 @@ router.put('/shop', auth, merchantOnly, async (req, res) => {
   } catch (e) {
     console.error('merchant update shop error', e);
     return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// PUT /api/merchant/shop/status 切换店铺营业状态
+router.put('/shop/status', auth, merchantOnly, async (req, res) => {
+  try {
+    const { status } = req.body;
+    const allowed = ['active', 'closed'];
+    if (!allowed.includes(status)) {
+      return res.status(400).json({ ok: false, message: 'invalid status' });
+    }
+    const Shop = require('../models').Shop;
+    const shop = await Shop.findOne({ where: { merchant_id: req.user.id } });
+    if (!shop) {
+      return res.status(404).json({ ok: false, message: 'shop not found' });
+    }
+    shop.status = status;
+    await shop.save();
+    return res.json({ ok: true, data: shop });
+  } catch (e) {
+    console.error('merchant toggle shop status error', e);
+    return res.status(500).json({ ok: false, message: 'server error' });
   }
 });
 

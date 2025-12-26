@@ -8,7 +8,7 @@ module.exports = (sequelize) => {
     // image may contain base64 data; use LONGTEXT to store safely
     image: { type: DataTypes.TEXT('long'), allowNull: true },
     merchant_id: { type: DataTypes.INTEGER, allowNull: false },
-    status: { type: DataTypes.ENUM('pending','active','rejected'), defaultValue: 'pending' },
+    status: { type: DataTypes.ENUM('pending','active','rejected','closed'), defaultValue: 'pending' },
     create_time: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
   }, {
     tableName: 'shop',

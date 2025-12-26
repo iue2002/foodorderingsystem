@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
@@ -31,13 +30,7 @@ class MyApp extends StatelessWidget {
             defaultTargetPlatform == TargetPlatform.iOS);
 
     if (isMobile) {
-      return ScreenUtilInit(
-        designSize: const Size(390, 844),
-        minTextAdapt: true,
-        builder: (context, child) {
-          return const _MobileApp();
-        },
-      );
+      return const _MobileApp();
     }
 
     return const _DesktopWebApp();
@@ -137,19 +130,19 @@ class _AppContent extends StatelessWidget {
 
           final router = RouterService.createRouter(authProvider);
 
-          // 调试
-          assert(() {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              debugPrint(
-                '=== Debug Info (${isMobile ? "Mobile" : "Desktop/Web"}) ===',
-              );
-              debugPrint('Screen Width: ${MediaQuery.of(context).size.width}');
-              debugPrint(
-                'Screen Height: ${MediaQuery.of(context).size.height}',
-              );
-            });
-            return true;
-          }());
+          // 调试 - 已注释以减少控制台输出
+          // assert(() {
+          //   WidgetsBinding.instance.addPostFrameCallback((_) {
+          //     debugPrint(
+          //       '=== Debug Info (${isMobile ? "Mobile" : "Desktop/Web"}) ===',
+          //     );
+          //     debugPrint('Screen Width: ${MediaQuery.of(context).size.width}');
+          //     debugPrint(
+          //       'Screen Height: ${MediaQuery.of(context).size.height}',
+          //     );
+          //   });
+          //   return true;
+          // }());
 
           return MaterialApp.router(
             title: '阿卜点餐',
@@ -160,15 +153,9 @@ class _AppContent extends StatelessWidget {
             routerConfig: router,
             builder: (context, child) {
               if (isMobile) return child!;
-              return ScreenUtilInit(
-                designSize: const Size(390, 844),
-                minTextAdapt: true,
-                builder: (context, _) {
-                  return Scaffold(
-                    backgroundColor: const Color(0xFFE8E8E8),
-                    body: Center(child: _PhoneContainer(child: child!)),
-                  );
-                },
+              return Scaffold(
+                backgroundColor: const Color(0xFFE8E8E8),
+                body: Center(child: _PhoneContainer(child: child!)),
               );
             },
           );

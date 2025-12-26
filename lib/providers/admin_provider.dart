@@ -434,8 +434,9 @@ class AdminProvider with ChangeNotifier {
   // 获取日期范围内的统计
   List<StatisticsModel> getStatsByDateRange(String startDate, String endDate) {
     return _revenueStats.where((stat) {
-      return stat.date.compareTo(startDate) >= 0 &&
-          stat.date.compareTo(endDate) <= 0;
+      if (stat.date == null) return false;
+      return stat.date!.compareTo(startDate) >= 0 &&
+          stat.date!.compareTo(endDate) <= 0;
     }).toList();
   }
 
@@ -460,7 +461,8 @@ class AdminProvider with ChangeNotifier {
   List<UserModel> getNewUsers({int days = 7}) {
     final cutoffDate = DateTime.now().subtract(Duration(days: days));
     return _users.where((user) {
-      final createTime = DateTime.tryParse(user.createTime);
+      if (user.createTime == null) return false;
+      final createTime = DateTime.tryParse(user.createTime!);
       return createTime != null && createTime.isAfter(cutoffDate);
     }).toList();
   }
@@ -504,6 +506,42 @@ class AdminProvider with ChangeNotifier {
   void clearStats() {
     _revenueStats.clear();
     _salesRanking.clear();
+  }
+
+  // 切换菜品状态（上架/下架）
+  Future<bool> toggleDishStatus(int dishId, int status) async {
+    try {
+      final response = await ApiService.updateDishStatus(dishId, status);
+      if (response.data['ok'] == true) {
+        return true;
+      } else {
+        _errorMessage = response.data['message'] ?? '操作失败';
+        ToastUtils.showError(_errorMessage!);
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = '网络错误：$e';
+      ToastUtils.showError(_errorMessage!);
+      return false;
+    }
+  }
+
+  // 删除菜品
+  Future<bool> deleteDish(int dishId) async {
+    try {
+      final response = await ApiService.deleteDish(dishId);
+      if (response.data['ok'] == true) {
+        return true;
+      } else {
+        _errorMessage = response.data['message'] ?? '删除失败';
+        ToastUtils.showError(_errorMessage!);
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = '网络错误：$e';
+      ToastUtils.showError(_errorMessage!);
+      return false;
+    }
   }
 
   // 释放资源

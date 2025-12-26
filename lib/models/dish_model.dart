@@ -12,7 +12,8 @@ const _randomImageUrls = [
 ];
 
 // 默认菜品图片
-const _defaultFoodImage = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop';
+const _defaultFoodImage =
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop';
 
 @JsonSerializable()
 class DishModel {
@@ -27,7 +28,7 @@ class DishModel {
   final int sales;
   final String? availableFrom;
   final String? availableTo;
-  final String createTime;
+  final String? createTime;
 
   // 分类信息
   final String? categoryName;
@@ -44,7 +45,7 @@ class DishModel {
     required this.sales,
     this.availableFrom,
     this.availableTo,
-    required this.createTime,
+    this.createTime,
     this.categoryName,
   });
 
@@ -60,9 +61,8 @@ class DishModel {
 
   // 获取显示图片URL
   String get displayImage {
-    // 如果是本地路径（以/开头），使用随机网络图片
-    if (image != null || image!.startsWith('/')) {
-      // 根据菜品ID获取一个固定的随机图片
+    // 如果未提供图片或是本地路径（以 / 开头），使用随机网络图片
+    if (image == null || image?.startsWith('/') == true) {
       final index = (id - 1) % _randomImageUrls.length;
       return _randomImageUrls[index];
     }

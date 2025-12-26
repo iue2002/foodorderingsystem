@@ -248,49 +248,133 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                         Center(child: Text('暂无菜品')),
                       ],
                     )
-                  : ListView.builder(
+                  : GridView.builder(
                       padding: const EdgeInsets.all(12),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.75,
+                      ),
                       itemCount: _dishes.length,
                       itemBuilder: (ctx, i) {
                         final d = _dishes[i] as Map<String, dynamic>;
-                        return Card(
-                          child: ListTile(
-                            leading:
-                                d['image'] != null &&
-                                    (d['image'] as String).isNotEmpty
-                                ? AdaptiveImage(
-                                    url: d['image'],
-                                    width: 56,
-                                    height: 56,
-                                    borderRadius: 8,
-                                    fit: BoxFit.cover,
-                                  )
-                                : const Icon(Icons.fastfood, size: 40),
-                            title: Text(d['name'] ?? ''),
-                            subtitle: Text(
-                              '¥${d['price'] ?? 0} • 库存 ${d['stock'] ?? 0}',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.edit),
-                                  onPressed: () => _showEditDialog(d),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete),
-                                  onPressed: () => _deleteDish(d['id']),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
+                        return _buildDishCard(d);
                       },
                     ),
             ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showEditDialog(null),
         child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  Widget _buildDishCard(Map<String, dynamic> dish) {
+    final stock = (dish['stock'] ?? 0) as int;
+    final inStock = stock > 0;
+    
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () => _showEditDialog(dish),
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 图片区域
+            Expanded(
+              child: Stack(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                      color: AppTheme.background,
+                    ),
+                    child: dish['image'] != null && (dish['image'] as String).isNotEmpty
+                        ? AdaptiveImage(
+                            url: dish['image'],
+                            width: double.infinity,
+                            height: double.infinity,
+                            borderRadius: 0,
+                            fit: BoxFit.cover,
+                          )
+                        : Icon(
+                            Icons.fastfood,
+                            size: 48,
+                            color: AppTheme.textDisabled,
+                          ),
+                  ),
+                  // 库存状态标签
+                  if (!inStock)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.errorRed,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          '已售罄',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // 内容区域
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 菜品名称
+                  Text(
+                    dish['name'] ?? '',
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeMedium,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  // 价格和库存
+                  Row(
+                    children: [
+                      Text(
+                        '¥${dish['price'] ?? 0}',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeLarge,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryOrange,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '库存: $stock',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeSmall,
+                          color: inStock ? AppTheme.textSecondary : AppTheme.errorRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

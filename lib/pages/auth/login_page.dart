@@ -32,13 +32,17 @@ class _LoginPageState extends State<LoginPage> {
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
+    debugPrint('开始登录: ${_usernameController.text.trim()}');
+
     bool success = await authProvider.login(
       _usernameController.text.trim(),
       _passwordController.text,
     );
 
+    debugPrint('登录结果: success=$success');
+
     if (success && mounted) {
-      // 登录成功后手动跳转到对应页面
+      debugPrint('登录成功，跳转到: ${authProvider.isAdmin ? "/admin" : authProvider.isMerchant ? "/merchant" : "/user"}');
       if (authProvider.isAdmin) {
         context.go('/admin');
       } else if (authProvider.isMerchant) {
@@ -47,7 +51,7 @@ class _LoginPageState extends State<LoginPage> {
         context.go('/user');
       }
     } else if (mounted) {
-      // 登录失败显示错误提示
+      debugPrint('登录失败: ${authProvider.errorMessage}');
       ToastUtils.showError(
         authProvider.errorMessage ?? '用户名或密码错误',
         context: context,
@@ -60,221 +64,275 @@ class _LoginPageState extends State<LoginPage> {
     return Consumer<AuthProvider>(
       builder: (context, authProvider, child) {
         return Scaffold(
-          backgroundColor: AppTheme.background,
-          appBar: AppBar(
-            title: const Text('登录'),
-            backgroundColor: AppTheme.surface,
-            foregroundColor: AppTheme.textPrimary,
-            elevation: 0,
-          ),
+          backgroundColor: Colors.white,
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppTheme.spacingLarge),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppTheme.spacingXLarge * 2),
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 40),
 
-                    // Logo 区域
-                    Center(
-                      child: Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryOrange,
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.radiusXLarge,
-                          ),
-                          boxShadow: AppTheme.cardShadow,
-                        ),
-                        child: const Icon(
-                          Icons.restaurant,
-                          size: 50,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: AppTheme.spacingXXLarge),
-
-                    // 欢迎文字
-                    Center(
-                      child: Text(
+                      // 欢迎标题
+                      Text(
                         '欢迎回来',
                         style: const TextStyle(
-                          fontSize: AppTheme.fontSizeXXXLarge,
+                          fontSize: 30,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.textPrimary,
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: AppTheme.spacingSmall),
+                      const SizedBox(height: 8),
 
-                    Center(
-                      child: Text(
+                      Text(
                         '登录您的账号继续',
-                        style: const TextStyle(
-                          fontSize: AppTheme.fontSizeMedium,
+                        style: TextStyle(
+                          fontSize: 12,
                           color: AppTheme.textSecondary,
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: AppTheme.spacingXLarge * 2),
+                      const SizedBox(height: 40),
 
-                    // 登录表单
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppTheme.spacingLarge),
-                        child: Column(
-                          children: [
-                            TextFormField(
-                              controller: _usernameController,
-                              decoration: const InputDecoration(
-                                labelText: '用户名',
-                                prefixIcon: Icon(Icons.person),
-                              ),
-                              textInputAction: TextInputAction.next,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return '请输入用户名';
-                                }
-                                return null;
-                              },
+                      // 用户名
+                      TextFormField(
+                        controller: _usernameController,
+                        decoration: const InputDecoration(
+                          labelText: '用户名',
+                          hintText: '请输入用户名',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.person_outline, size: 22),
+                          filled: true,
+                          fillColor: Color(0xFFF9F9F9),
+                        ),
+                        style: const TextStyle(fontSize: 14),
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return '请输入用户名';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // 密码
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: !_isPasswordVisible,
+                        decoration: InputDecoration(
+                          labelText: '密码',
+                          hintText: '请输入密码',
+                          border: const OutlineInputBorder(),
+                          prefixIcon: const Icon(Icons.lock_outline, size: 22),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _isPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                              size: 22,
                             ),
+                            onPressed: () {
+                              setState(() {
+                                _isPasswordVisible = !_isPasswordVisible;
+                              });
+                            },
+                          ),
+                          filled: true,
+                          fillColor: const Color(0xFFF9F9F),
+                        ),
+                        style: const TextStyle(fontSize: 14),
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _handleLogin(),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return '请输入密码';
+                          }
+                          return null;
+                        },
+                      ),
 
-                            const SizedBox(height: AppTheme.spacingLarge),
+                      const SizedBox(height: 8),
 
-                            TextFormField(
-                              controller: _passwordController,
-                              obscureText: !_isPasswordVisible,
-                              decoration: const InputDecoration(
-                                labelText: '密码',
-                                prefixIcon: Icon(Icons.lock),
-                                suffixIcon: Icon(Icons.visibility_off),
+                      // 忘记密码（占位）
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: null,
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                            child: Text(
+                              '忘记密码？',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary,
                               ),
-                              textInputAction: TextInputAction.done,
-                              onFieldSubmitted: (_) => _handleLogin(),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return '请输入密码';
-                                }
-                                return null;
-                              },
                             ),
-
-                            const SizedBox(height: AppTheme.spacingXXLarge),
-
-                            // 登录按钮
-                            ElevatedButton(
-                              onPressed: authProvider.isLoading
-                                  ? null
-                                  : _handleLogin,
-                              style: ElevatedButton.styleFrom(
-                                minimumSize: const Size(
-                                  double.infinity,
-                                  AppTheme.spacingXLarge * 2,
-                                ),
-                                backgroundColor: AppTheme.primaryOrange,
-                              ),
-                              child: authProvider.isLoading
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
-                                      ),
-                                    )
-                                  : const Text('登录'),
-                            ),
-                          ],
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: AppTheme.spacingXXLarge),
+                      const SizedBox(height: 24),
 
-                    // 注册链接
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/register');
-                      },
-                      child: Text.rich(
-                        const TextSpan(
-                          text: '还没有账号？',
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: AppTheme.fontSizeMedium,
+                      // 登录按钮
+                      ElevatedButton(
+                        onPressed: authProvider.isLoading ? null : _handleLogin,
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 48),
+                          backgroundColor: AppTheme.primaryOrange,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          children: [
-                            TextSpan(
-                              text: '立即注册',
-                              style: TextStyle(
+                        ),
+                        child: authProvider.isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Text(
+                                '登录',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // 注册链接
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '还没有账号？',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              context.go('/register');
+                            },
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              '立即注册',
+                              style: const TextStyle(
+                                fontSize: 11,
                                 color: AppTheme.primaryOrange,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // 演示账号提示
-                    Container(
-                      margin: const EdgeInsets.only(
-                        top: AppTheme.spacingXLarge * 2,
-                      ),
-                      padding: const EdgeInsets.all(AppTheme.spacingLarge),
-                      decoration: BoxDecoration(
-                        color: AppTheme.infoBlue.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.radiusMedium,
-                        ),
-                        border: Border.all(
-                          color: AppTheme.infoBlue.withOpacity(0.3),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '演示账号',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeMedium,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.infoBlue,
-                            ),
-                          ),
-                          const SizedBox(height: AppTheme.spacingSmall),
-                          Text(
-                            '演示用户名（仅示例，不含密码）：\n'
-                            '普通用户: customer, customer1, testuser2\n'
-                            '商家: merchant, merchant2, seller1, seller2\n'
-                            '管理员: admin\n'
-                            '注：管理员默认密码通常为 123456；其它账户请使用注册时设置的密码或联系管理员重置。',
-                            style: const TextStyle(
-                              fontSize: AppTheme.fontSizeSmall,
-                              color: AppTheme.textSecondary,
-                              fontFamily: 'monospace',
-                            ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+
+                      const SizedBox(height: 40),
+
+                      // 演示账号提示
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppTheme.infoBlue.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppTheme.infoBlue.withOpacity(0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  size: 18,
+                                  color: AppTheme.infoBlue,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '测试账号',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.infoBlue,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            _buildAccountLine('消费者', ['xf1', 'xf2', 'xf3']),
+                            const SizedBox(height: 12),
+                            _buildAccountLine('商家', ['sj1', 'sj2', 'sj3']),
+                            const SizedBox(height: 12),
+                            _buildAccountLine('管理员', ['ad1', 'ad2']),
+                            const SizedBox(height: 12),
+                            Center(
+                              child: Text(
+                                '密码统一为：123',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppTheme.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildAccountLine(String role, List<String> usernames) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 50,
+          child: Text(
+            '$role:',
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            usernames.join(', '),
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppTheme.textPrimary,
+              fontFamily: 'monospace',
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

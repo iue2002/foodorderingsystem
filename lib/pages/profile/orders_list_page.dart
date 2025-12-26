@@ -40,9 +40,8 @@ class _OrdersListPageState extends State<OrdersListPage>
           unselectedLabelColor: AppTheme.textSecondary,
           indicatorColor: AppTheme.primaryOrange,
           indicatorSize: TabBarIndicatorSize.label,
-          labelStyle: const TextStyle(fontSize: AppTheme.fontSizeMedium, fontWeight: FontWeight.w600),
           unselectedLabelStyle: const TextStyle(
-            fontSize: AppTheme.fontSizeMedium,
+            fontSize: AppTheme.fontSizeCaption,
             fontWeight: FontWeight.normal,
           ),
           tabs: const [
@@ -52,6 +51,7 @@ class _OrdersListPageState extends State<OrdersListPage>
             Tab(text: '已完成'),
             Tab(text: '已取消'),
           ],
+          labelStyle: const TextStyle(fontSize: AppTheme.fontSizeCaption, fontWeight: FontWeight.w600),
         ),
       ),
       body: TabBarView(

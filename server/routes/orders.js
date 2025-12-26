@@ -50,7 +50,21 @@ router.post('/', auth, async (req, res) => {
     // transaction: create order, details, per-merchant order_shop entries and coupon_usage if applicable
     const result = await sequelize.transaction(async (t) => {
       const finalTotal = Number(total) - Number(discount || 0);
-      const order = await Order.create({ user_id: userId, total_price: finalTotal, coupon_id: coupon ? coupon.id : null, discount_amount: discount }, { transaction: t });
+
+      // 确定订单所属的店铺和商家（假设所有菜品来自同一店铺）
+      const firstDish = dishes[0];
+      const shopId = firstDish.shop_id || null;
+      const merchantId = firstDish.merchant_id || null;
+
+      const order = await Order.create({
+        user_id: userId,
+        shop_id: shopId,
+        merchant_id: merchantId,
+        total_price: finalTotal,
+        coupon_id: coupon ? coupon.id : null,
+        discount_amount: discount
+      }, { transaction: t });
+
       for (const det of details) {
         await OrderDetail.create({ order_id: order.id, dish_id: det.dish_id, quantity: det.quantity, price: det.price }, { transaction: t });
       }

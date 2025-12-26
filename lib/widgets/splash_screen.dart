@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:async/async.dart';
 import '../theme.dart';
 import '../pages/auth/login_page.dart';
 
@@ -15,6 +16,8 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
 
+  late CancelableOperation? _navigateOperation;
+
   @override
   void initState() {
     super.initState();
@@ -29,8 +32,12 @@ class _SplashScreenState extends State<SplashScreen>
 
     _animationController.forward();
 
-    // 2秒后自动跳转
-    Future.delayed(const Duration(seconds: 2), () {
+    // 动画结束后自动跳转，使用CancelableOperation防止内存泄漏
+    _navigateOperation = CancelableOperation.fromFuture(
+      Future.delayed(const Duration(milliseconds: 1500)),
+      onCancel: () => debugPrint('SplashScreen: Delayed navigation canceled due to widget disposal'),
+    ).then((_) {
+      debugPrint('SplashScreen: delayed navigate triggered (mounted=${mounted})');
       if (mounted) {
         _navigateToNext();
       }
@@ -42,8 +49,10 @@ class _SplashScreenState extends State<SplashScreen>
     // 暂时先跳转到登录页面
     // 使用 go_router 的 API 进行路由跳转
     try {
+      debugPrint('SplashScreen: _navigateToNext called, attempting GoRouter.go(/login)');
       GoRouter.of(context).go('/login');
     } catch (e) {
+      debugPrint('SplashScreen: GoRouter.go failed: $e');
       // 回退到 Navigator 方式，使用显式页面构造避免依赖命名路由表
       Navigator.of(
         context,
@@ -54,11 +63,13 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _animationController.dispose();
+    _navigateOperation?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('SplashScreen: build() called');
     return Scaffold(
       backgroundColor: AppTheme.surface,
       body: Center(

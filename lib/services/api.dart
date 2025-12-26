@@ -1,16 +1,26 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
 // removed unused model imports to satisfy analyzer
 
 class ApiService {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  // NOTE: adjust baseUrl for device/emulator: use 10.0.2.2 for Android emulator
+  // 根据平台选择合适的 baseUrl
+  static String get _baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:3000/api';
+    }
+    // 真机调试：使用电脑的局域网IP
+    // 注意：手机和电脑需要在同一个网络（如手机热点或WiFi）
+    return 'http://192.168.1.8:3000/api';
+  }
+
   static final Dio dio = Dio(
     BaseOptions(
-      baseUrl: 'http://localhost:3000/api',
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 10),
+      baseUrl: _baseUrl,
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
       headers: {'Content-Type': 'application/json'},
     ),
   );
@@ -58,6 +68,10 @@ class ApiService {
   }
 
   static String _handleDioError(DioException e) {
+    debugPrint('DioException type: ${e.type}');
+    debugPrint('DioException message: ${e.message}');
+    debugPrint('DioException response: ${e.response}');
+    
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -206,6 +220,10 @@ class ApiService {
 
   static Future<Response> updateMerchantShop(Map<String, dynamic> data) async {
     return _safeRequest(() => dio.put('/merchant/shop', data: data));
+  }
+
+  static Future<Response> toggleMerchantShopStatus(String status) async {
+    return _safeRequest(() => dio.put('/merchant/shop/status', data: {'status': status}));
   }
 
   static Future<Response> uploadMerchantImageBase64(String imageBase64) async {

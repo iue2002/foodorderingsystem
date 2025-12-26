@@ -42,8 +42,7 @@ class _CategoryTabsState extends State<CategoryTabs> {
             onTap: () {
               widget.onCategoryChanged(category);
             },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+            child: Container(
               margin: const EdgeInsets.only(right: 12),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(

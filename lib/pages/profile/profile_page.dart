@@ -37,6 +37,8 @@ class _ProfilePageState extends State<ProfilePage> {
             _buildQuickActions(),
             const SizedBox(height: 24),
             _buildMenuItems(),
+            // 底部间距，防止底部导航栏遮挡内容
+            const SizedBox(height: 80),
           ],
         ),
       ),

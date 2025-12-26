@@ -31,13 +31,30 @@ class MerchantsManagementPage extends StatelessWidget {
               separatorBuilder: (_, __) => Divider(color: AppTheme.border),
               itemBuilder: (context, index) {
                 final u = merchants[index];
+                String statusText = '未知';
+                if (u.status != null) {
+                  switch (u.status) {
+                    case 1:
+                      statusText = '正常';
+                      break;
+                    case 0:
+                      statusText = '禁用';
+                      break;
+                    case 2:
+                      statusText = '待审核';
+                      break;
+                    default:
+                      statusText = '未知';
+                  }
+                }
+
                 return ListTile(
                   leading: CircleAvatar(
-                    child: Text(u.username.substring(0, 1).toUpperCase()),
+                    child: Text(u.username.isNotEmpty ? u.username.substring(0, 1).toUpperCase() : 'M'),
                   ),
-                  title: Text(u.username),
-                  subtitle: Text(u.email ?? u.phone ?? ''),
-                  trailing: Text(u.status?.toString() ?? 'unknown'),
+                  title: Text(u.shopName ?? u.username),
+                  subtitle: Text('${u.email ?? u.phone ?? ''} · $statusText'),
+                  trailing: Icon(Icons.chevron_right, color: AppTheme.textSecondary),
                 );
               },
             ),

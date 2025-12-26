@@ -13,6 +13,8 @@ import '../pages/admin/settings_page.dart';
 import '../pages/admin/user_management_page.dart';
 import '../pages/admin/merchants_management_page.dart';
 import '../pages/admin/orders_management_page.dart';
+import '../pages/admin/dishes_management_page.dart';
+import '../pages/admin/merchants_pending_page.dart';
 import '../pages/cart/cart_page.dart';
 import '../pages/checkout/checkout_page.dart';
 import '../pages/order/order_detail_page.dart';
@@ -23,22 +25,39 @@ import '../widgets/splash_screen.dart';
 class RouterService {
   static GoRouter createRouter(AuthProvider authProvider) {
     return GoRouter(
-      initialLocation: '/splash',
-      debugLogDiagnostics: true,
+      // 将初始路由改为登录页，避免在 Activity/窗口重建时自动回到 Splash 导致循环跳转
+      initialLocation: '/login',
+      debugLogDiagnostics: false,
       redirect: (context, state) {
         final isLoggedIn = authProvider.isLoggedIn;
+        // 临时调试已注释，如需排查路由问题可取消注释
+        // debugPrint('Router redirect -> path=${state.uri.path} isLoggedIn=$isLoggedIn isAdmin=${authProvider.isAdmin} isMerchant=${authProvider.isMerchant} isLoading=${authProvider.isLoading}');
+
+        // 如果认证还在初始化（例如从持久存储读取 token），不要进行重定向，
+        // 否则可能在系统触发重绘/重建（如键盘弹出）时导致不必要的路由跳转循环。
+        if (authProvider.isLoading) {
+          return null;
+        }
+
         final isLoggingIn =
             state.uri.path == '/login' || state.uri.path == '/register';
         final isSplash = state.uri.path == '/splash';
 
-        if (isSplash) return null;
+        // 如果已经在登录/注册页，且未登录，保持当前位置，不要重定向
+        if (isLoggingIn && !isLoggedIn) {
+          return null;
+        }
 
-        if (!isLoggedIn && !isLoggingIn) return '/login';
-
-        if (isLoggedIn && isLoggingIn) {
+        // 如果在登录/注册页但已登录，跳转到对应主页
+        if (isLoggingIn && isLoggedIn) {
           if (authProvider.isAdmin) return '/admin';
           if (authProvider.isMerchant) return '/merchant';
           return '/user';
+        }
+
+        // Only redirect to login if we're not already on a login/register page
+        if (!isLoggedIn && !isLoggingIn) {
+          return '/login';
         }
 
         if (isLoggedIn) {
@@ -141,8 +160,16 @@ class RouterService {
                   builder: (context, state) => const UserManagementPage(),
                 ),
                 GoRoute(
+                  path: 'merchants-pending',
+                  builder: (context, state) => const MerchantsPendingPage(),
+                ),
+                GoRoute(
                   path: 'merchants',
                   builder: (context, state) => const MerchantsManagementPage(),
+                ),
+                GoRoute(
+                  path: 'dishes',
+                  builder: (context, state) => const DishesManagementPage(),
                 ),
                 GoRoute(
                   path: 'orders',
@@ -282,44 +309,60 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
   PageController? _pageController;
   final List<Widget> _pages = [
     const AdminHomePage(),
+    const MerchantsPendingPage(),
+    const DishesManagementPage(),
     const AdminSettingsPage(),
   ];
+  String _currentPath = '';
+  bool _isInitialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final location = GoRouterState.of(context).uri.path;
-    final idx = _getSelectedIndex(location);
-    if (_pageController == null) {
+    
+    // 首次初始化 PageController
+    if (!_isInitialized) {
+      _currentPath = location;
+      final idx = _getSelectedIndex(location);
       _pageController = PageController(initialPage: idx);
-    } else {
-      // sync if route changed externally
+      _isInitialized = true;
+      return;
+    }
+    
+    // 只在路径真正变化时才更新 PageView，避免重复触发
+    if (_currentPath != location) {
+      _currentPath = location;
+      final idx = _getSelectedIndex(location);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_pageController?.hasClients ?? false)
+        if (_pageController?.hasClients ?? false) {
           _pageController!.jumpToPage(idx);
+        }
       });
     }
   }
 
+  @override
+  void initState() {
+    super.initState();
+  }
+
   void _onTap(int index) {
-    // animate PageView then update route
-    _pageController
-        ?.animateToPage(
-          index,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        )
-        .then((_) {
-          if (!mounted) return;
-          switch (index) {
-            case 0:
-              context.go('/admin');
-              break;
-            case 1:
-              context.go('/admin/settings');
-              break;
-          }
-        });
+    // 先更新路由，PageView 会在 didChangeDependencies 中自动同步
+    switch (index) {
+      case 0:
+        context.go('/admin');
+        break;
+      case 1:
+        context.go('/admin/merchants-pending');
+        break;
+      case 2:
+        context.go('/admin/dishes');
+        break;
+      case 3:
+        context.go('/admin/settings');
+        break;
+    }
   }
 
   @override
@@ -341,7 +384,12 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
         currentIndex: selected,
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: '概览'),
-          BottomNavigationBarItem(icon: Icon(Icons.settings), label: '系统设置'),
+          BottomNavigationBarItem(icon: Icon(Icons.how_to_reg), label: '商家审核'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.restaurant_menu),
+            label: '菜品管理',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.settings), label: '设置'),
         ],
         onTap: _onTap,
       ),
@@ -356,7 +404,9 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
 
   int _getSelectedIndex(String path) {
     if (path == '/admin' || path == '/admin/') return 0;
-    if (path == '/admin/settings') return 1;
+    if (path == '/admin/merchants-pending') return 1;
+    if (path == '/admin/dishes') return 2;
+    if (path == '/admin/settings') return 3;
     return 0;
   }
 }

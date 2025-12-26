@@ -3,12 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../theme.dart';
 import '../../providers/admin_provider.dart';
-import 'merchants_pending_page.dart';
 import 'user_management_page.dart';
 import 'merchants_management_page.dart';
 import 'orders_management_page.dart';
-import 'finance_page.dart';
-import 'analytics_page.dart';
+import 'dishes_management_page.dart';
 import 'settings_page.dart';
 
 class AdminHomePage extends StatefulWidget {
@@ -31,7 +29,6 @@ class _AdminHomePageState extends State<AdminHomePage> {
       admin.loadUsers(refresh: true);
       admin.loadRevenueStats();
       admin.loadSalesStats();
-      admin.loadPendingMerchants();
     });
   }
 
@@ -64,55 +61,8 @@ class _AdminHomePageState extends State<AdminHomePage> {
             _buildSectionTitle('平台概览'),
             const SizedBox(height: 12),
 
-            // 统计卡片（从后端获取）
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.2,
-              children: [
-                _buildOverviewCard(
-                  '总用户数',
-                  admin.totalUsers.toString(),
-                  Icons.people,
-                  AppTheme.primaryOrange,
-                ),
-                _buildOverviewCard(
-                  '商家数',
-                  admin.getUsersByRole('merchant').length.toString(),
-                  Icons.store,
-                  AppTheme.successGreen,
-                ),
-                _buildOverviewCard(
-                  '待审核商家',
-                  admin.pendingMerchants.length.toString(),
-                  Icons.how_to_reg,
-                  AppTheme.infoBlue,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MerchantsPendingPage(),
-                      ),
-                    );
-                  },
-                ),
-                _buildOverviewCard(
-                  '总订单数',
-                  admin.getTotalOrders().toString(),
-                  Icons.receipt_long,
-                  AppTheme.infoBlue,
-                ),
-                _buildOverviewCard(
-                  '总收入',
-                  '¥${admin.getTotalRevenue().toStringAsFixed(2)}',
-                  Icons.attach_money,
-                  AppTheme.warningYellow,
-                ),
-              ],
-            ),
+            // 统计卡片（整合到一个标签里）
+            _buildOverviewStatsCard(admin),
 
             const SizedBox(height: 24),
 
@@ -129,7 +79,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
               childAspectRatio: 1,
               children: [
                 _buildManagementCard(
-                  '用户管理',
+                  '消费者管理',
                   Icons.people_alt,
                   AppTheme.primaryOrange,
                   () {
@@ -168,37 +118,25 @@ class _AdminHomePageState extends State<AdminHomePage> {
                   },
                 ),
                 _buildManagementCard(
-                  '财务管理',
-                  Icons.account_balance,
+                  '菜品管理',
+                  Icons.restaurant_menu,
                   AppTheme.warningYellow,
                   () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const FinancePage()),
-                    );
-                  },
-                ),
-                _buildManagementCard(
-                  '数据分析',
-                  Icons.analytics,
-                  AppTheme.textSecondary,
-                  () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AnalyticsPage()),
-                    );
-                  },
-                ),
-                _buildManagementCard(
-                  '系统设置',
-                  Icons.settings,
-                  AppTheme.textSecondary,
-                  () {
-                    Navigator.push(
-                      context,
                       MaterialPageRoute(
-                        builder: (_) => const AdminSettingsPage(),
+                        builder: (_) => const DishesManagementPage(),
                       ),
+                    );
+                  },
+                ),
+                _buildManagementCard(
+                  '订单纠纷',
+                  Icons.report_problem,
+                  AppTheme.errorRed,
+                  () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('功能开发中')),
                     );
                   },
                 ),
@@ -206,52 +144,86 @@ class _AdminHomePageState extends State<AdminHomePage> {
             ),
 
             // 最新动态 已移除
+
+            // 底部间距，防止底部导航栏遮挡内容
+            const SizedBox(height: 80),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildOverviewCard(
-    String title,
-    String value,
-    IconData icon,
-    Color color, {
-    VoidCallback? onTap,
-  }) {
-    final card = Card(
+  Widget _buildOverviewStatsCard(AdminProvider admin) {
+    final totalUsers = admin.users.length;
+    final adminCount = admin.getUsersByRole('admin').length;
+    final merchantCount = admin.getUsersByRole('merchant').length;
+    final customerCount = admin.getUsersByRole('customer').length;
+    final totalOrders = admin.getTotalOrders();
+
+    return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 24),
+            Row(
+              children: [
+                Icon(
+                  Icons.analytics_outlined,
+                  color: AppTheme.primaryOrange,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '平台数据',
+                  style: const TextStyle(
+                    fontSize: AppTheme.fontSizeMedium,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildStatRow('总用户数', totalUsers, Icons.people),
             const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: AppTheme.fontSizeXXLarge,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: AppTheme.fontSizeSmall,
-                color: AppTheme.textSecondary,
-              ),
-            ),
+            _buildStatRow('管理员', adminCount, Icons.admin_panel_settings),
+            const SizedBox(height: 8),
+            _buildStatRow('商家', merchantCount, Icons.store),
+            const SizedBox(height: 8),
+            _buildStatRow('消费者', customerCount, Icons.person),
+            const SizedBox(height: 8),
+            _buildStatRow('订单总数', totalOrders, Icons.receipt_long),
           ],
         ),
       ),
     );
+  }
 
-    if (onTap != null) {
-      return InkWell(onTap: onTap, child: card);
-    }
-    return card;
+  Widget _buildStatRow(String label, int value, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: AppTheme.textSecondary),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: AppTheme.fontSizeSmall,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ),
+        Text(
+          value.toString(),
+          style: const TextStyle(
+            fontSize: AppTheme.fontSizeMedium,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.textPrimary,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildManagementCard(

@@ -1,14 +1,15 @@
 const express = require('express');
 const router = express.Router();
-const { Dish } = require('../models');
+const { Dish, Shop } = require('../models');
 const auth = require('../middleware/auth');
 const adminOnly = require('../middleware/admin');
 const { Op } = require('sequelize');
+const { deleteImage } = require('../utils/fileUtils');
 
 // GET /api/dishes?page=1&limit=20&kw=xxx
 router.get('/', async (req, res) => {
   try{
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const page = Math.max(parseInt(req.query.page) ||1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 20, 100);
     const kw = (req.query.kw || '').trim();
 
@@ -48,6 +49,15 @@ router.get('/', async (req, res) => {
     };
     const orderCol = columnMap[sortBy] || 'id';
 
+    // Include shop info
+    const include = [];
+    include.push({
+      model: Shop,
+      as: 'shop',
+      required: false,
+      attributes: ['id', 'name', 'image']
+    });
+
     // If keyword provided, prefer to use FULLTEXT search for better DB-level relevance
     if (kw && kw.length > 1) {
       try {
@@ -72,7 +82,7 @@ router.get('/', async (req, res) => {
     }
 
     console.log('DISHES QUERY', { where: JSON.stringify(where), orderCol, sortOrder, page, limit });
-    const { count, rows } = await Dish.findAndCountAll({ where, offset: (page-1)*limit, limit, order: [[orderCol, sortOrder]] });
+    const { count, rows } = await Dish.findAndCountAll({ where, offset: (page-1)*limit, limit, order: [[orderCol, sortOrder]], include });
     return res.json({ ok: true, total: count, data: rows });
   }catch(e){
     console.error(e);
@@ -125,6 +135,12 @@ router.delete('/:id', auth, adminOnly, async (req, res) => {
     const id = req.params.id;
     const d = await Dish.findByPk(id);
     if(!d) return res.status(404).json({ error: 'not found' });
+
+    // 删除菜品前，先删除关联的图片
+    if (d.image) {
+      deleteImage(d.image);
+    }
+
     await d.destroy();
     return res.json({ ok: true });
   }catch(e){

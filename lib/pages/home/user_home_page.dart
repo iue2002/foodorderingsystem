@@ -1,9 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../theme.dart';
-import '../../utils/responsive.dart';
-import '../../widgets/search_bar.dart';
-import '../../widgets/category_tabs.dart';
+import '../../widgets/adaptive_image.dart';
+import '../../services/api.dart';
 import '../../providers/dish_provider.dart';
 import '../../models/dish_model.dart';
 
@@ -15,283 +15,436 @@ class UserHomePage extends StatefulWidget {
 }
 
 class _UserHomePageState extends State<UserHomePage> {
-  final ScrollController _scrollController = ScrollController();
-  String _selectedCategory = '全部';
+  List<DishModel> _dishes = [];
+  List<dynamic> _categories = [];
+  bool _loading = true;
+  String _kw = '';
+  int? _selectedCategoryId;
+  String? _sortBy = null;
+  bool _sortDesc = true;
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    final dishProvider = Provider.of<DishProvider>(context, listen: false);
-    await dishProvider.loadCategories();
-    await dishProvider.loadDishes();
+    _load();
+    _loadCategories();
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    setState(() => _loading = true);
+    try {
+      final dishProvider = Provider.of<DishProvider>(context, listen: false);
+      print('UserHomePage _load - categoryId: $_selectedCategoryId, kw: $_kw');
+      final resp = await ApiService.getDishes(
+        kw: _kw,
+        categoryId: _selectedCategoryId,
+        page: 1,
+        limit: 100,
+      );
+      print('UserHomePage _load - response: ${resp.data}');
+      if (resp.data['ok'] == true) {
+        if (!mounted) return;
+        List<DishModel> allDishes = List<DishModel>.from(
+          (resp.data['data'] as List).map((d) => DishModel.fromJson(d)),
+        );
+        
+        // 客户端排序
+        if (_sortBy == 'create_time') {
+          allDishes.sort((a, b) {
+            final aTime = a.createTime ?? '';
+            final bTime = b.createTime ?? '';
+            return _sortDesc ? bTime.compareTo(aTime) : aTime.compareTo(bTime);
+          });
+        } else if (_sortBy == 'price') {
+          allDishes.sort((a, b) {
+            return _sortDesc ? b.priceValue.compareTo(a.priceValue) : a.priceValue.compareTo(b.priceValue);
+          });
+        } else if (_sortBy == 'sales') {
+          allDishes.sort((a, b) {
+            return _sortDesc ? b.sales.compareTo(a.sales) : a.sales.compareTo(b.sales);
+          });
+        }
+        
+        setState(() => _dishes = allDishes);
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(resp.data['error']?.toString() ?? '加载失败')),
+        );
+      }
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('加载失败: $e')),
+        );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final resp = await ApiService.dio.get('/categories');
+      if (resp.data['ok'] == true) {
+        if (mounted) {
+          setState(() => _categories = List<dynamic>.from(resp.data['data'] ?? []));
+        }
+      }
+    } catch (e) {
+      print('加载分类失败: $e');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<DishProvider>(
-      builder: (context, dishProvider, child) {
-        return Scaffold(
-          backgroundColor: AppTheme.background,
-          appBar: AppBar(
-            title: const Text('阿卜点餐'),
-            backgroundColor: AppTheme.surface,
-            elevation: 0,
-            actions: [
-              IconButton(
-                icon: const Icon(
-                  Icons.location_on,
-                  color: AppTheme.primaryOrange,
-                ),
-                onPressed: () {
-                  // 选择地址
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined),
-                onPressed: () {
-                  // 通知页面
-                },
-              ),
-            ],
+    return Scaffold(
+      appBar: AppBar(
+        title: SizedBox(
+          height: 40,
+          child: TextField(
+            decoration: const InputDecoration(
+              hintText: '搜索菜品',
+              prefixIcon: Icon(Icons.search),
+              contentPadding: EdgeInsets.symmetric(vertical: 8),
+            ),
+            onChanged: (v) {
+              _kw = v.trim();
+              if (_debounce?.isActive ?? false) _debounce!.cancel();
+              _debounce = Timer(const Duration(milliseconds: 300), () => _load());
+            },
           ),
-          body: dishProvider.isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : CustomScrollView(
-                  controller: _scrollController,
-                  slivers: [
-                    // 搜索栏
-                    SliverToBoxAdapter(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        child: CustomSearchBar(),
-                      ),
-                    ),
-
-                    // 分类标签
-                    SliverToBoxAdapter(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 16),
-                        child: CategoryTabs(
-                          selectedCategory: _selectedCategory,
-                          onCategoryChanged: (category) {
-                            setState(() {
-                              _selectedCategory = category;
-                            });
-                          },
-                        ),
-                      ),
-                    ),
-
-                    // 菜品列表
-                    dishProvider.dishes.isEmpty
-                        ? SliverToBoxAdapter(
-                            child: Container(
-                              height: 300,
-                              alignment: Alignment.center,
-                              child: const Text('暂无菜品'),
+        ),
+        backgroundColor: AppTheme.surface,
+        foregroundColor: AppTheme.textPrimary,
+        elevation: 0,
+      ),
+      backgroundColor: AppTheme.background,
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 分类标签
+            _buildCategoryTabs(),
+            // 排序按钮
+            _buildSortBar(),
+            // 菜品列表
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: _dishes.isEmpty
+                          ? ListView(
+                              children: const [
+                                SizedBox(height: 200),
+                                Center(child: Text('暂无菜品')),
+                              ],
+                            )
+                          : GridView.builder(
+                              padding: const EdgeInsets.all(12),
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.8,
+                              ),
+                              itemCount: _dishes.length,
+                              itemBuilder: (ctx, i) {
+                                return _buildDishCard(_dishes[i]);
+                              },
                             ),
-                          )
-                        : SliverPadding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            sliver: SliverGrid(
-                              gridDelegate:
-                                  SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount:
-                                        ResponsiveUtils.getProductGridColumns(
-                                          context,
-                                        ),
-                                    crossAxisSpacing:
-                                        ResponsiveUtils.getCardSpacing(context),
-                                    mainAxisSpacing:
-                                        ResponsiveUtils.getCardSpacing(context),
-                                    childAspectRatio: 0.85,
-                                  ),
-                              delegate: SliverChildBuilderDelegate((
-                                context,
-                                index,
-                              ) {
-                                final dish = dishProvider.dishes[index];
-                                return _buildDishCard(context, dish);
-                              }, childCount: dishProvider.dishes.length),
-                            ),
-                          ),
-
-                    // 底部间距
-                    const SliverToBoxAdapter(child: SizedBox(height: 100)),
-                  ],
-                ),
-        );
-      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _buildDishCard(BuildContext context, DishModel dish) {
+  Widget _buildDishCard(DishModel dish) {
+    final inStock = dish.stock > 0;
+
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
-        side: BorderSide(color: AppTheme.border, width: 1),
-      ),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
-        onTap: () {
-          // 点击菜品
-        },
-        borderRadius: BorderRadius.circular(AppTheme.radiusMedium),
+        onTap: () {},
+        borderRadius: BorderRadius.circular(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 菜品图片
-            Expanded(
-              flex: 3,
-              child: Stack(
-                children: [
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(AppTheme.radiusMedium),
-                      ),
-                      color: AppTheme.background,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(AppTheme.radiusMedium),
-                      ),
-                      child: Image.network(
-                        dish.displayImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: AppTheme.primaryOrange.withOpacity(0.1),
-                            child: Icon(
-                              Icons.restaurant,
-                              color: AppTheme.primaryOrange,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  // 库存状态
-                  if (!dish.isInStock)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          '已售罄',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: AppTheme.fontSizeCaption,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+            // 图片容器 - 4:3 比例，带四个圆角
+            Container(
+              decoration: const BoxDecoration(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
               ),
-            ),
-
-            // 菜品信息
-            Expanded(
-              flex: 2,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 菜品名称
-                    Text(
-                      dish.name,
-                      style: const TextStyle(
-                        fontSize: AppTheme.fontSizeMedium,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textPrimary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-
-                    // 分类名称
-                    if (dish.categoryName != null)
-                      Text(
-                        dish.categoryName!,
-                        style: const TextStyle(
-                          fontSize: AppTheme.fontSizeSmall,
-                          color: AppTheme.textSecondary,
-                        ),
-                      ),
-                    const SizedBox(height: 4),
-
-                    // 描述
-                    if (dish.description != null)
-                      Text(
-                        dish.description!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: AppTheme.fontSizeSmall,
-                        ),
-                      ),
-                    const SizedBox(height: 8),
-
-                    // 销量
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.shopping_cart_outlined,
-                          size: 14,
-                          color: AppTheme.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '已售 ${dish.sales}',
-                          style: const TextStyle(
-                            fontSize: AppTheme.fontSizeSmall,
-                            color: AppTheme.textSecondary,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Stack(
+                    children: [
+                      dish.displayImage.isNotEmpty
+                          ? Image.network(
+                              dish.displayImage,
+                              fit: BoxFit.cover,
+                              width: double.infinity,
+                              height: double.infinity,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: AppTheme.background,
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.fastfood,
+                                      size: 48,
+                                      color: AppTheme.textDisabled,
+                                    ),
+                                  ),
+                                );
+                              },
+                            )
+                          : Container(
+                              color: AppTheme.background,
+                              child: const Center(
+                                child: Icon(
+                                  Icons.fastfood,
+                                  size: 48,
+                                  color: AppTheme.textDisabled,
+                                ),
+                              ),
+                            ),
+                      // 库存状态标签
+                      if (!inStock)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppTheme.errorRed,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              '已售罄',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-
-                    // 价格
-                    Text(
-                      dish.formattedPrice,
-                      style: const TextStyle(
-                        fontSize: AppTheme.fontSizeXLarge,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryOrange,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
+            // 内容区域
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 菜品名称
+                  Text(
+                    dish.name,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSizeMedium,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  // 价格和店铺名
+                  Row(
+                    children: [
+                      Text(
+                        dish.formattedPrice,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeLarge,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryOrange,
+                        ),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.store,
+                            size: 12,
+                            color: AppTheme.textSecondary,
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            dish.shopName ?? '未知店铺',
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSizeSmall,
+                              color: AppTheme.textSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // 分类标签
+  Widget _buildCategoryTabs() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Wrap(
+            direction: Axis.horizontal,
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.start,
+            children: [
+              _buildCategoryChip(null, '全部'),
+              ..._categories
+                  .where((cat) => (cat['name'] as String?)?.trim() != '热销')
+                  .map((cat) => _buildCategoryChip(
+                        cat['id'] as int,
+                        cat['name'] as String,
+                      )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip(int? categoryId, String label) {
+    final isSelected = _selectedCategoryId == categoryId;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedCategoryId = categoryId;
+          });
+          _load();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? AppTheme.primaryOrange.withOpacity(0.15) : AppTheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppTheme.primaryOrange : AppTheme.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? AppTheme.primaryOrange : AppTheme.textPrimary,
+              fontSize: AppTheme.fontSizeSmall,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 排序按钮
+  Widget _buildSortBar() {
+    final sortOptions = [
+      {'value': 'create_time', 'label': '上架时间', 'icon': Icons.access_time},
+      {'value': 'sales', 'label': '销量', 'icon': Icons.shopping_cart},
+      {'value': 'price', 'label': '价格', 'icon': Icons.monetization_on},
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+        child: Row(
+          children: sortOptions.map((opt) {
+            final value = opt['value'] as String;
+            final isSelected = _sortBy == value;
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      if (_sortBy == value) {
+                        _sortDesc = !_sortDesc;
+                      } else {
+                        _sortBy = value;
+                        _sortDesc = true;
+                      }
+                    });
+                    _load();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isSelected ? AppTheme.primaryOrange : AppTheme.background,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          opt['icon'] as IconData,
+                          size: 14,
+                          color: isSelected ? Colors.white : AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            opt['label'] as String,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isSelected ? Colors.white : AppTheme.textSecondary,
+                              fontSize: AppTheme.fontSizeSmall,
+                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        if (isSelected) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            _sortDesc ? Icons.arrow_downward : Icons.arrow_upward,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }).toList(),
         ),
       ),
     );

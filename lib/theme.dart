@@ -37,6 +37,7 @@ class AppTheme {
   static const Color background = Color(0xFFF5F5F5);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE8E8E8);
+  static const Color borderLight = Color(0xFFF2F2F2);
 
   // 边距圆角常量
   static const double radiusSmall = 4.0;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import '../theme.dart';
 import '../pages/auth/login_page.dart';
 import '../pages/auth/register_page.dart';
 import '../pages/home/user_home_page.dart';
@@ -8,6 +9,8 @@ import '../pages/merchant/merchant_home_page.dart';
 import '../pages/merchant/merchant_dishes_page.dart';
 import '../pages/merchant/merchant_orders_page.dart';
 import '../pages/merchant/merchant_profile_page.dart';
+import '../pages/merchant/merchant_me_page.dart';
+import '../pages/merchant/merchant_shop_page.dart';
 import '../pages/admin/admin_home_page.dart';
 import '../pages/admin/settings_page.dart';
 import '../pages/admin/user_management_page.dart';
@@ -143,6 +146,14 @@ class RouterService {
                   path: 'profile',
                   builder: (context, state) => const MerchantProfilePage(),
                 ),
+                GoRoute(
+                  path: 'me',
+                  builder: (context, state) => const MerchantMePage(),
+                ),
+                GoRoute(
+                  path: 'shop',
+                  builder: (context, state) => const MerchantShopPage(),
+                ),
               ],
             ),
           ],
@@ -258,6 +269,7 @@ class MerchantMainLayout extends StatelessWidget {
         type: BottomNavigationBarType.fixed,
         enableFeedback: false,
         elevation: 0,
+        backgroundColor: AppTheme.surface,
         currentIndex: _getSelectedIndex(location),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: '概览'),
@@ -280,7 +292,7 @@ class MerchantMainLayout extends StatelessWidget {
               context.go('/merchant/orders');
               break;
             case 3:
-              context.go('/merchant/profile');
+              context.go('/merchant/me');
               break;
           }
         },
@@ -292,7 +304,7 @@ class MerchantMainLayout extends StatelessWidget {
     if (path == '/merchant' || path == '/merchant/') return 0;
     if (path == '/merchant/dishes') return 1;
     if (path == '/merchant/orders') return 2;
-    if (path == '/merchant/profile') return 3;
+    if (path == '/merchant/me' || path == '/merchant/profile') return 3;
     return 0;
   }
 }
@@ -389,7 +401,7 @@ class _AdminMainLayoutState extends State<AdminMainLayout> {
             icon: Icon(Icons.restaurant_menu),
             label: '菜品管理',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.settings), label: '设置'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: '我的'),
         ],
         onTap: _onTap,
       ),

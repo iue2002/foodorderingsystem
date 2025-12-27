@@ -13,10 +13,10 @@ class ApiService {
     }
     // 真机调试：使用电脑的局域网IP
     // 注意：手机和电脑需要在同一个网络（如手机热点或WiFi）
-    return 'http://192.168.1.8:3000/api';
+    return 'http://192.168.1.11:3000/api';
   }
 
-  // 公共访问器：供工程中其它模块读取当前 baseUrl（避免直接访问私有成员）
+  // 公开的 baseUrl getter，供其他服务使用
   static String get baseUrl => _baseUrl;
 
   static final Dio dio = Dio(
@@ -74,7 +74,7 @@ class ApiService {
     debugPrint('DioException type: ${e.type}');
     debugPrint('DioException message: ${e.message}');
     debugPrint('DioException response: ${e.response}');
-    
+
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -154,7 +154,7 @@ class ApiService {
           'page': page,
           'limit': limit,
           if (kw.isNotEmpty) 'kw': kw,
-          if (categoryId != null) 'categoryId': categoryId,
+          if (categoryId != null) 'category_id': categoryId,
         },
       ),
     );
@@ -180,11 +180,21 @@ class ApiService {
   }
 
   // ============= Merchant: 商家专用接口 =============
-  static Future<Response> getMerchantDishes({String? kw}) async {
+  static Future<Response> getMerchantDishes({
+    String? kw,
+    int? categoryId,
+    String? sortBy,
+    String? sortOrder,
+  }) async {
     return _safeRequest(
       () => dio.get(
         '/merchant/dishes',
-        queryParameters: {if (kw != null && kw.isNotEmpty) 'kw': kw},
+        queryParameters: {
+          if (kw != null && kw.isNotEmpty) 'kw': kw,
+          if (categoryId != null) 'categoryId': categoryId,
+          if (sortBy != null) 'sortBy': sortBy,
+          if (sortOrder != null) 'sortOrder': sortOrder,
+        },
       ),
     );
   }
@@ -226,7 +236,9 @@ class ApiService {
   }
 
   static Future<Response> toggleMerchantShopStatus(String status) async {
-    return _safeRequest(() => dio.put('/merchant/shop/status', data: {'status': status}));
+    return _safeRequest(
+      () => dio.put('/merchant/shop/status', data: {'status': status}),
+    );
   }
 
   static Future<Response> uploadMerchantImageBase64(String imageBase64) async {
@@ -234,6 +246,26 @@ class ApiService {
       () => dio.post(
         '/merchant/shop/upload-base64',
         data: {'imageBase64': imageBase64},
+      ),
+    );
+  }
+
+  static Future<Response> getMerchantMe() async {
+    return _safeRequest(() => dio.get('/merchant/me'));
+  }
+
+  static Future<Response> updateMerchantMe(Map<String, dynamic> data) async {
+    return _safeRequest(() => dio.put('/merchant/me', data: data));
+  }
+
+  static Future<Response> changeMerchantPassword(
+    String oldPassword,
+    String newPassword,
+  ) async {
+    return _safeRequest(
+      () => dio.post(
+        '/merchant/change-password',
+        data: {'oldPassword': oldPassword, 'newPassword': newPassword},
       ),
     );
   }

@@ -33,6 +33,10 @@ class DishModel {
   // 分类信息
   final String? categoryName;
 
+  // 店铺信息
+  final String? shopName;
+  final String? shopImage;
+
   const DishModel({
     required this.id,
     required this.name,
@@ -47,6 +51,8 @@ class DishModel {
     this.availableTo,
     this.createTime,
     this.categoryName,
+    this.shopName,
+    this.shopImage,
   });
 
   factory DishModel.fromJson(Map<String, dynamic> json) =>
@@ -87,6 +93,8 @@ class DishModel {
     String? availableTo,
     String? createTime,
     String? categoryName,
+    String? shopName,
+    String? shopImage,
   }) {
     return DishModel(
       id: id ?? this.id,
@@ -102,6 +110,8 @@ class DishModel {
       availableTo: availableTo ?? this.availableTo,
       createTime: createTime ?? this.createTime,
       categoryName: categoryName ?? this.categoryName,
+      shopName: shopName ?? this.shopName,
+      shopImage: shopImage ?? this.shopImage,
     );
   }
 }

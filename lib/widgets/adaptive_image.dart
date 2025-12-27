@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import '../services/api.dart';
 
 class AdaptiveImage extends StatelessWidget {
   final String? url;
@@ -46,8 +47,20 @@ class AdaptiveImage extends StatelessWidget {
           child = _fallbackIcon();
         }
       } else {
+        // 处理相对路径（如 /uploads/avatars/xxx.jpg）
+        String finalUrl = u;
+        if (u.startsWith('/uploads/')) {
+          // 图片在 http://ip:port/uploads/xxx，不是 /api/uploads/xxx
+          // 从 baseUrl 中移除 /api 后缀
+          final apiBase = ApiService.baseUrl;
+          final imageBase = apiBase.endsWith('/api')
+              ? apiBase.substring(0, apiBase.length - 4)
+              : apiBase;
+          finalUrl = '$imageBase$u';
+        }
+
         child = CachedNetworkImage(
-          imageUrl: u,
+          imageUrl: finalUrl,
           width: width,
           height: height,
           fit: fit,

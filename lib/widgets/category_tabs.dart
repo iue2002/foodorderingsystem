@@ -18,7 +18,6 @@ class CategoryTabs extends StatefulWidget {
 class _CategoryTabsState extends State<CategoryTabs> {
   final List<String> _categories = [
     '全部',
-    '热销',
     '套餐',
     '小吃',
     '饮品',

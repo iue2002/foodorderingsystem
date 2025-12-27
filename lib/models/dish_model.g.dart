@@ -24,6 +24,8 @@ DishModel _$DishModelFromJson(Map<String, dynamic> json) => $checkedCreate(
       availableTo: $checkedConvert('available_to', (v) => v as String?),
       createTime: $checkedConvert('create_time', (v) => v as String?),
       categoryName: $checkedConvert('category_name', (v) => v as String?),
+      shopName: $checkedConvert('shop_name', (v) => v as String?),
+      shopImage: $checkedConvert('shop_image', (v) => v as String?),
     );
     return val;
   },
@@ -33,6 +35,8 @@ DishModel _$DishModelFromJson(Map<String, dynamic> json) => $checkedCreate(
     'availableTo': 'available_to',
     'createTime': 'create_time',
     'categoryName': 'category_name',
+    'shopName': 'shop_name',
+    'shopImage': 'shop_image',
   },
 );
 
@@ -50,6 +54,8 @@ Map<String, dynamic> _$DishModelToJson(DishModel instance) => <String, dynamic>{
   'available_to': instance.availableTo,
   'create_time': instance.createTime,
   'category_name': instance.categoryName,
+  'shop_name': instance.shopName,
+  'shop_image': instance.shopImage,
 };
 
 CategoryModel _$CategoryModelFromJson(Map<String, dynamic> json) =>

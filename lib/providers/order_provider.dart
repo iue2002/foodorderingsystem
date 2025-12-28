@@ -381,16 +381,9 @@ class OrderProvider with ChangeNotifier {
     }
   }
 
-  // 计算订单总金额（包括优惠）
+  // 计算订单总金额
   double calculateOrderTotal(OrderModel order) {
-    double total = double.parse(order.totalPrice);
-
-    // 如果有优惠，减去优惠金额
-    if (order.discountAmount != null) {
-      total -= double.parse(order.discountAmount!);
-    }
-
-    return total > 0 ? total : 0.0;
+    return order.totalPriceValue;
   }
 
   // 获取状态显示文本

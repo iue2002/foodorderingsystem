@@ -94,9 +94,16 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try{
     const id = req.params.id;
-    const d = await Dish.findByPk(id);
+    const d = await Dish.findByPk(id, {
+      include: [{
+        model: Shop,
+        as: 'shop',
+        required: false,
+        attributes: ['id', 'name', 'image']
+      }]
+    });
     if(!d) return res.status(404).json({ error: 'not found' });
-    return res.json({ ok: true, data: d });
+    return res.json({ ok: true, data: d.toJSON() });
   }catch(e){
     console.error(e);
     return res.status(500).json({ error: 'server error' });

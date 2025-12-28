@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../theme.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/cart_provider.dart' show CartItem;
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -27,15 +29,15 @@ class _CartPageState extends State<CartPage> {
           ),
           body: SafeArea(
             child: cartItems.isEmpty
-                ? _buildEmptyCart()
-                : _buildCartContent(cartProvider),
+                ? _buildEmptyCart(context)
+                : _buildCartContent(context, cartProvider),
           ),
         );
       },
     );
   }
 
-  Widget _buildEmptyCart() {
+  Widget _buildEmptyCart(BuildContext context) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -62,7 +64,7 @@ class _CartPageState extends State<CartPage> {
           const SizedBox(height: 24),
           ElevatedButton(
             onPressed: () {
-              // 跳转到首页
+              context.go('/user');
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryOrange,
@@ -75,7 +77,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  Widget _buildCartContent(CartProvider cartProvider) {
+  Widget _buildCartContent(BuildContext context, CartProvider cartProvider) {
     final cartItems = cartProvider.items;
     return Column(
       children: [
@@ -131,7 +133,7 @@ class _CartPageState extends State<CartPage> {
               ElevatedButton(
                 onPressed: cartProvider.items.isNotEmpty
                     ? () {
-                        // 跳转到结算页面
+                        context.go('/user/checkout');
                       }
                     : null,
                 style: ElevatedButton.styleFrom(
@@ -156,7 +158,7 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  Widget _buildCartItem(dynamic item, CartProvider cartProvider) {
+  Widget _buildCartItem(CartItem item, CartProvider cartProvider) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -185,7 +187,7 @@ class _CartPageState extends State<CartPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item.name ?? '商品名称',
+                    item.dish.name,
                     style: const TextStyle(
                       fontSize: AppTheme.fontSizeLarge,
                       fontWeight: FontWeight.w600,
@@ -196,7 +198,7 @@ class _CartPageState extends State<CartPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '¥${(item.price ?? 0).toStringAsFixed(2)}',
+                    '¥${item.dish.price}',
                     style: const TextStyle(
                       fontSize: AppTheme.fontSizeLarge,
                       fontWeight: FontWeight.bold,
@@ -212,18 +214,21 @@ class _CartPageState extends State<CartPage> {
               children: [
                 IconButton(
                   onPressed: () {
-                    cartProvider.decreaseQuantity(item.id);
+                    cartProvider.decreaseQuantity(
+                      item.dish.id,
+                      selectedSpecs: item.selectedSpecs,
+                    );
                   },
                   icon: const Icon(Icons.remove_circle_outline),
                   iconSize: 24,
                   color: AppTheme.textSecondary,
                 ),
-                const SizedBox(
+                SizedBox(
                   width: 30,
                   child: Text(
-                    '1',
+                    '${item.quantity}',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: AppTheme.fontSizeLarge,
                       fontWeight: FontWeight.w500,
                       color: AppTheme.textPrimary,
@@ -232,7 +237,10 @@ class _CartPageState extends State<CartPage> {
                 ),
                 IconButton(
                   onPressed: () {
-                    cartProvider.increaseQuantity(item.id);
+                    cartProvider.increaseQuantity(
+                      item.dish.id,
+                      selectedSpecs: item.selectedSpecs,
+                    );
                   },
                   icon: const Icon(Icons.add_circle_outline),
                   iconSize: 24,

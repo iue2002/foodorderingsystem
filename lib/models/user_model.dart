@@ -74,9 +74,21 @@ class UserModel {
       }
     }
 
+    // 处理lastLoginTime字段
+    String? lastLoginTimeStr;
+    final lastLoginTime = json['last_login_time'];
+    if (lastLoginTime != null) {
+      if (lastLoginTime is String) {
+        lastLoginTimeStr = lastLoginTime;
+      } else if (lastLoginTime is DateTime) {
+        lastLoginTimeStr = lastLoginTime.toIso8601String();
+      }
+    }
+
     final map = Map<String, dynamic>.from(json);
     map['status'] = statusInt;
     map['createTime'] = createTimeStr;
+    map['lastLoginTime'] = lastLoginTimeStr;
 
     return _$UserModelFromJson(map);
   }

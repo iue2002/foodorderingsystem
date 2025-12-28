@@ -200,16 +200,49 @@ router.delete('/dishes/:id', auth, merchantOnly, async (req, res) => {
 
 // GET /api/merchant/orders  -- list per-merchant order_shop entries (with order data)
 router.get('/orders', auth, merchantOnly, async (req, res) => {
-  try{
+  try {
     const merchantId = req.user.id;
-    const status = req.query.status; // optional filter on order_shop.status
-    const where = { merchant_id: merchantId };
-    if(status) where.status = status;
+    const { status } = req.query; // 支持按状态筛选
 
-    const rows = await OrderShop.findAll({ where, include: [{ model: Order }], order: [['create_time','DESC']] });
-    return res.json({ ok: true, data: rows });
-  }catch(e){
-    console.error('merchant list orders error', e);
+    // 查询该商家的订单（包含店铺信息）
+    const { Order, OrderDetail, Dish, Shop, User, Address } = require('../models');
+
+    const whereCondition = { merchant_id: merchantId };
+    if (status) {
+      whereCondition.status = status;
+    }
+
+    const orders = await Order.findAll({
+      where: whereCondition,
+      order: [['create_time', 'DESC']],
+      include: [
+        {
+          model: OrderDetail,
+          as: 'items',
+          include: [
+            {
+              model: Dish,
+              include: [
+                { model: Shop }
+              ]
+            }
+          ]
+        },
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'username', 'phone', 'email']
+        },
+        {
+          model: Address,
+          as: 'address'
+        }
+      ]
+    });
+
+    return res.json({ ok: true, data: orders });
+  } catch (err) {
+    console.error('get merchant orders error', err);
     return res.status(500).json({ error: 'server error' });
   }
 });

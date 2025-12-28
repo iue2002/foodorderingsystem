@@ -13,10 +13,16 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => $checkedCreate(
     final val = OrderModel(
       id: $checkedConvert('id', (v) => (v as num).toInt()),
       userId: $checkedConvert('user_id', (v) => (v as num).toInt()),
+      shopId: $checkedConvert('shop_id', (v) => (v as num?)?.toInt()),
+      merchantId: $checkedConvert('merchant_id', (v) => (v as num?)?.toInt()),
       totalPrice: $checkedConvert('total_price', (v) => v as String),
-      couponId: $checkedConvert('coupon_id', (v) => (v as num?)?.toInt()),
-      discountAmount: $checkedConvert('discount_amount', (v) => v as String?),
       status: $checkedConvert('status', (v) => v as String),
+      addressId: $checkedConvert('address_id', (v) => (v as num?)?.toInt()),
+      payType: $checkedConvert('pay_type', (v) => v as String? ?? 'wechat'),
+      payTime: $checkedConvert('pay_time', (v) => v as String?),
+      cancelReason: $checkedConvert('cancel_reason', (v) => v as String?),
+      cancelBy: $checkedConvert('cancel_by', (v) => v as String?),
+      remark: $checkedConvert('remark', (v) => v as String?),
       createTime: $checkedConvert('create_time', (v) => v as String),
       items: $checkedConvert(
         'items',
@@ -25,7 +31,6 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => $checkedCreate(
             .toList(),
       ),
       userName: $checkedConvert('user_name', (v) => v as String?),
-      couponCode: $checkedConvert('coupon_code', (v) => v as String?),
       address: $checkedConvert(
         'address',
         (v) =>
@@ -36,12 +41,16 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => $checkedCreate(
   },
   fieldKeyMap: const {
     'userId': 'user_id',
+    'shopId': 'shop_id',
+    'merchantId': 'merchant_id',
     'totalPrice': 'total_price',
-    'couponId': 'coupon_id',
-    'discountAmount': 'discount_amount',
+    'addressId': 'address_id',
+    'payType': 'pay_type',
+    'payTime': 'pay_time',
+    'cancelReason': 'cancel_reason',
+    'cancelBy': 'cancel_by',
     'createTime': 'create_time',
     'userName': 'user_name',
-    'couponCode': 'coupon_code',
   },
 );
 
@@ -49,14 +58,19 @@ Map<String, dynamic> _$OrderModelToJson(OrderModel instance) =>
     <String, dynamic>{
       'id': instance.id,
       'user_id': instance.userId,
+      'shop_id': instance.shopId,
+      'merchant_id': instance.merchantId,
       'total_price': instance.totalPrice,
-      'coupon_id': instance.couponId,
-      'discount_amount': instance.discountAmount,
       'status': instance.status,
+      'address_id': instance.addressId,
+      'pay_type': instance.payType,
+      'pay_time': instance.payTime,
+      'cancel_reason': instance.cancelReason,
+      'cancel_by': instance.cancelBy,
+      'remark': instance.remark,
       'create_time': instance.createTime,
       'items': instance.items,
       'user_name': instance.userName,
-      'coupon_code': instance.couponCode,
       'address': instance.address,
     };
 

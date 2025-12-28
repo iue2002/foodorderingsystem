@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../theme.dart';
 import '../../widgets/adaptive_image.dart';
 import '../../services/api.dart';
@@ -154,7 +155,7 @@ class _UserHomePageState extends State<UserHomePage> {
                                 crossAxisCount: 2,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
-                                childAspectRatio: 0.8,
+                                childAspectRatio: 0.75,
                               ),
                               itemCount: _dishes.length,
                               itemBuilder: (ctx, i) {
@@ -249,7 +250,7 @@ class _UserHomePageState extends State<UserHomePage> {
             ),
             // 内容区域
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -257,46 +258,63 @@ class _UserHomePageState extends State<UserHomePage> {
                   Text(
                     dish.name,
                     style: TextStyle(
-                      fontSize: AppTheme.fontSizeMedium,
+                      fontSize: AppTheme.fontSizeSmall,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textPrimary,
                     ),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   // 价格和店铺名
                   Row(
                     children: [
                       Text(
                         dish.formattedPrice,
                         style: TextStyle(
-                          fontSize: AppTheme.fontSizeLarge,
+                          fontSize: AppTheme.fontSizeMedium,
                           fontWeight: FontWeight.bold,
                           color: AppTheme.primaryOrange,
                         ),
                       ),
                       const Spacer(),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.store,
-                            size: 12,
-                            color: AppTheme.textSecondary,
-                          ),
-                          const SizedBox(width: 2),
-                          Text(
-                            dish.shopName ?? '未知店铺',
-                            style: TextStyle(
-                              fontSize: AppTheme.fontSizeSmall,
-                              color: AppTheme.textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                      Text(
+                        dish.shopName ?? '',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: AppTheme.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  // 下单按钮
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: inStock
+                          ? () => _immediateOrder(dish)
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryOrange,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      child: Text(
+                        inStock ? '立即下单' : '已售罄',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -305,6 +323,13 @@ class _UserHomePageState extends State<UserHomePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _immediateOrder(DishModel dish) async {
+    // 跳转到确认订单页面，传递菜品ID
+    if (mounted) {
+      context.go('/user/checkout?dishId=${dish.id}&quantity=1');
+    }
   }
 
   // 分类标签

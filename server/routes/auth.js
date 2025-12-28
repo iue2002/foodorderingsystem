@@ -3,6 +3,8 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { User, sequelize } = require('../models');
+const auth = require('../middleware/auth');
+const { deleteImage } = require('../utils/fileUtils');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'secret_for_dev';
 
@@ -57,6 +59,86 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// GET /api/me - 获取当前登录用户信息
+router.get('/me', auth, async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id, {
+      attributes: ['id', 'username', 'phone', 'email', 'avatar', 'role', 'status', 'create_time', 'last_login_time']
+    });
+    if (!user) {
+      return res.status(404).json({ error: 'user not found' });
+    }
+    return res.json({ ok: true, data: user });
+  } catch (err) {
+    console.error('get user info error', err);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
+
+// PUT /api/me - 更新当前用户信息（手机号、邮箱、头像）
+router.put('/me', auth, async (req, res) => {
+  try {
+    console.log('PUT /api/me - req.body:', JSON.stringify(req.body));
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      console.log('User not found');
+      return res.status(404).json({ ok: false, message: 'user not found' });
+    }
+
+    const { avatar, phone, email } = req.body;
+    console.log('Fields to update:', { avatar: avatar ? 'present' : 'null', phone, email });
+
+    // 更新手机号和邮箱
+    if (phone !== undefined) {
+      user.phone = phone;
+      console.log('Updated phone:', phone);
+    }
+    if (email !== undefined) {
+      user.email = email;
+      console.log('Updated email:', email);
+    }
+
+    // 处理头像上传（base64 转 文件）
+    if (avatar && avatar.startsWith('data:image/')) {
+      // 删除旧头像文件
+      if (user.avatar && !user.avatar.startsWith('data:')) {
+        deleteImage(user.avatar);
+      }
+
+      const fs = require('fs');
+      const path = require('path');
+      const timestamp = Date.now();
+      const filename = `${timestamp}-${Math.random().toString(36).substring(7)}.png`;
+      const uploadDir = path.join(__dirname, '..', 'uploads', 'avatars');
+      const uploadPath = path.join(uploadDir, filename);
+
+      // 确保目录存在
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
+
+      // 解码 base64 并保存文件
+      const base64Data = avatar.replace(/^data:image\/\w+;base64,/, '');
+      fs.writeFileSync(uploadPath, base64Data, 'base64');
+
+      // 更新用户头像 URL
+      user.avatar = `/uploads/avatars/${filename}`;
+      console.log('Updated avatar:', user.avatar);
+    } else if (avatar !== undefined) {
+      user.avatar = avatar;
+      console.log('Updated avatar (URL):', user.avatar);
+    }
+
+    await user.save();
+    console.log('User updated successfully');
+
+    return res.json({ ok: true, data: user });
+  } catch (err) {
+    console.error('update user info error', err);
+    return res.status(500).json({ ok: false, message: 'server error' });
   }
 });
 

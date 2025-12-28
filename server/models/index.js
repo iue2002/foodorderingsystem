@@ -9,16 +9,13 @@ const Category = require('./category')(sequelize);
 const Address = require('./address')(sequelize);
 const Review = require('./review')(sequelize);
 const Log = require('./log')(sequelize);
-const Coupon = require('./coupon')(sequelize);
-const Promotion = require('./promotion')(sequelize);
-const CouponUsage = require('./couponUsage')(sequelize);
 const OrderShop = require('./orderShop')(sequelize);
 const Shop = require('./shop')(sequelize);
 
 // associations
-Order.belongsTo(User, { foreignKey: 'user_id' });
-Order.hasMany(OrderDetail, { foreignKey: 'order_id' });
-OrderDetail.belongsTo(Order, { foreignKey: 'order_id' });
+Order.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
+Order.hasMany(OrderDetail, { foreignKey: 'order_id', as: 'items' });
+OrderDetail.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
 OrderDetail.belongsTo(Dish, { foreignKey: 'dish_id' });
 // additional associations
 // link dish -> merchant (user)
@@ -29,17 +26,12 @@ Dish.belongsTo(Category, { foreignKey: 'category_id' });
 Category.hasMany(Dish, { foreignKey: 'category_id' });
 Address.belongsTo(User, { foreignKey: 'user_id' });
 User.hasMany(Address, { foreignKey: 'user_id' });
+Order.belongsTo(Address, { foreignKey: 'address_id', as: 'address' });
 Review.belongsTo(User, { foreignKey: 'user_id' });
 Review.belongsTo(Dish, { foreignKey: 'dish_id' });
 Review.belongsTo(Order, { foreignKey: 'order_id' });
 Order.hasMany(Review, { foreignKey: 'order_id' });
 Log.belongsTo(User, { foreignKey: 'user_id' });
-// coupon associations
-CouponUsage.belongsTo(Coupon, { foreignKey: 'coupon_id' });
-CouponUsage.belongsTo(User, { foreignKey: 'user_id' });
-CouponUsage.belongsTo(Order, { foreignKey: 'order_id' });
-Coupon.hasMany(CouponUsage, { foreignKey: 'coupon_id' });
-Order.belongsTo(Coupon, { foreignKey: 'coupon_id' });
 
 // per-merchant order status
 OrderShop.belongsTo(Order, { foreignKey: 'order_id' });
@@ -63,9 +55,6 @@ module.exports = {
   Address,
   Review,
   Log,
-  Coupon,
-  Promotion,
-  CouponUsage,
   OrderShop,
   Shop,
 };

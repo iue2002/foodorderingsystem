@@ -21,8 +21,10 @@ import '../pages/admin/merchants_pending_page.dart';
 import '../pages/cart/cart_page.dart';
 import '../pages/checkout/checkout_page.dart';
 import '../pages/order/order_detail_page.dart';
+import '../pages/payment/payment_page.dart';
 import '../pages/profile/profile_page.dart';
 import '../pages/profile/orders_list_page.dart';
+import '../pages/profile/address_list_page.dart';
 import '../widgets/splash_screen.dart';
 
 class RouterService {
@@ -113,12 +115,25 @@ class RouterService {
                   },
                 ),
                 GoRoute(
+                  path: 'payment/:id',
+                  builder: (context, state) {
+                    final orderId = int.tryParse(
+                      state.pathParameters['id'] ?? '',
+                    );
+                    return PaymentPage(orderId: orderId!);
+                  },
+                ),
+                GoRoute(
                   path: 'profile',
                   builder: (context, state) => const ProfilePage(),
                   routes: [
                     GoRoute(
                       path: 'orders',
                       builder: (context, state) => const OrdersListPage(),
+                    ),
+                    GoRoute(
+                      path: 'addresses',
+                      builder: (context, state) => const AddressListPage(),
                     ),
                   ],
                 ),
@@ -219,10 +234,6 @@ class UserMainLayout extends StatelessWidget {
         currentIndex: _getSelectedIndex(location),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: '首页'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_cart),
-            label: '购物车',
-          ),
           BottomNavigationBarItem(icon: Icon(Icons.receipt), label: '订单'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: '我的'),
         ],
@@ -232,12 +243,9 @@ class UserMainLayout extends StatelessWidget {
               context.go('/user');
               break;
             case 1:
-              context.go('/user/cart');
-              break;
-            case 2:
               context.go('/user/profile/orders');
               break;
-            case 3:
+            case 2:
               context.go('/user/profile');
               break;
           }
@@ -248,9 +256,8 @@ class UserMainLayout extends StatelessWidget {
 
   int _getSelectedIndex(String path) {
     if (path == '/user' || path == '/user/') return 0;
-    if (path == '/user/cart') return 1;
-    if (path.startsWith('/user/profile/orders')) return 2;
-    if (path.startsWith('/user/profile')) return 3;
+    if (path.startsWith('/user/profile/orders')) return 1;
+    if (path.startsWith('/user/profile')) return 2;
     return 0;
   }
 }

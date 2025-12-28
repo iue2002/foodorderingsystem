@@ -1,5 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
 import '../../theme.dart';
+import '../../services/api.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/order_model.dart';
 
 class OrdersListPage extends StatefulWidget {
   const OrdersListPage({super.key});
@@ -11,17 +17,113 @@ class OrdersListPage extends StatefulWidget {
 class _OrdersListPageState extends State<OrdersListPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  
+  List<OrderModel> _orders = [];
+  bool _loading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
+    _loadOrders();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadOrders() async {
+    if (!mounted) return;
+    setState(() => _loading = true);
+    _errorMessage = null;
+
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.user == null) {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _errorMessage = '请先登录';
+          });
+        }
+        return;
+      }
+
+      final userId = authProvider.user!.id;
+      final resp = await ApiService.getUserOrders(userId);
+
+      if (resp.data['ok'] == true) {
+        if (!mounted) return;
+        List<OrderModel> orders = List<OrderModel>.from(
+          (resp.data['data'] as List).map((d) => OrderModel.fromJson(d)),
+        );
+        setState(() {
+          _orders = orders;
+          _loading = false;
+        });
+      } else {
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _errorMessage = resp.data['error']?.toString() ?? '加载失败';
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _errorMessage = '加载失败: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _cancelOrder(int orderId) async {
+    try {
+      final resp = await ApiService.cancelOrder(orderId);
+      if (resp.data['ok'] == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('订单已取消'), backgroundColor: AppTheme.successGreen),
+        );
+        _loadOrders();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(resp.data['error']?.toString() ?? '取消失败'), backgroundColor: AppTheme.errorRed),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('取消失败: $e'), backgroundColor: AppTheme.errorRed),
+        );
+      }
+    }
+  }
+
+  List<OrderModel> _getFilteredOrders(String status) {
+    if (status == 'all') {
+      return _orders;
+    }
+    return _orders.where((order) {
+      switch (status) {
+        case 'pending':
+          return order.status == 'pending';
+        case 'delivering':
+          return order.status == 'delivering';
+        case 'delivered':
+          return order.status == 'delivered';
+        case 'completed':
+          return order.status == 'completed';
+        case 'cancelled':
+          return order.status == 'cancelled';
+        default:
+          return false;
+      }
+    }).toList();
   }
 
   @override
@@ -47,7 +149,8 @@ class _OrdersListPageState extends State<OrdersListPage>
           tabs: const [
             Tab(text: '全部'),
             Tab(text: '待付款'),
-            Tab(text: '待收货'),
+            Tab(text: '待配送'),
+            Tab(text: '配送中'),
             Tab(text: '已完成'),
             Tab(text: '已取消'),
           ],
@@ -59,8 +162,9 @@ class _OrdersListPageState extends State<OrdersListPage>
         children: [
           _buildOrdersList('all'),
           _buildOrdersList('pending'),
-          _buildOrdersList('paid'),
-          _buildOrdersList('finished'),
+          _buildOrdersList('delivering'),
+          _buildOrdersList('delivered'),
+          _buildOrdersList('completed'),
           _buildOrdersList('cancelled'),
         ],
       ),
@@ -68,23 +172,54 @@ class _OrdersListPageState extends State<OrdersListPage>
   }
 
   Widget _buildOrdersList(String status) {
-    // 模拟不同状态的订单数量
-    final itemCount = status == 'all' ? 10 : 3;
+    final filteredOrders = _getFilteredOrders(status);
 
-    if (itemCount == 0) {
+    if (filteredOrders.isEmpty) {
       return _buildEmptyOrders();
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        return _buildOrderCard(index, status);
-      },
+    return RefreshIndicator(
+      onRefresh: _loadOrders,
+      child: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: filteredOrders.length,
+        itemBuilder: (context, index) {
+          return _buildOrderCard(filteredOrders[index]);
+        },
+      ),
     );
   }
 
   Widget _buildEmptyOrders() {
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: 80,
+              color: AppTheme.errorRed,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: const TextStyle(
+                fontSize: AppTheme.fontSizeLarge,
+                color: AppTheme.errorRed,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: _loadOrders,
+              child: const Text('重试'),
+            ),
+          ],
+        ),
+      );
+    }
+    
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -124,7 +259,7 @@ class _OrdersListPageState extends State<OrdersListPage>
     );
   }
 
-  Widget _buildOrderCard(int index, String status) {
+  Widget _buildOrderCard(OrderModel order) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -147,29 +282,37 @@ class _OrdersListPageState extends State<OrdersListPage>
                       color: AppTheme.primaryOrange.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.store,
                       size: 12,
                       color: AppTheme.primaryOrange,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    '川味小厨',
-                    style: TextStyle(
-                      fontSize: AppTheme.fontSizeMedium,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
+                  Expanded(
+                    child: Text(
+                      order.items.isNotEmpty
+                          ? (order.items[0].dish?.shopName ?? '未知店铺')
+                          : '未知店铺',
+                      style: const TextStyle(
+                        fontSize: AppTheme.fontSizeMedium,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
-                    _getOrderStatusText(status),
+                    _getOrderStatusText(order.status),
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeSmall,
-                      color: _getOrderStatusColor(status),
+                      color: _getOrderStatusColor(order.status),
                       fontWeight: FontWeight.w500,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -179,37 +322,63 @@ class _OrdersListPageState extends State<OrdersListPage>
               // 订单商品
               Row(
                 children: [
-                  ...List.generate(
-                    3,
-                    (i) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppTheme.background,
-                          borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-                          border: Border.all(color: AppTheme.border),
-                        ),
-                        child: Icon(
-                          Icons.restaurant,
-                          size: 20,
-                          color: AppTheme.textSecondary,
-                        ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ...List.generate(
+                            order.items.length > 3 ? 3 : order.items.length,
+                            (i) => Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.background,
+                                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                                  border: Border.all(color: AppTheme.border),
+                                ),
+                                child: order.items[i].dish != null &&
+                                       order.items[i].dish!.displayImage.isNotEmpty
+                                    ? Image.network(
+                                        order.items[i].dish!.displayImage,
+                                        fit: BoxFit.cover,
+                                        width: double.infinity,
+                                        height: double.infinity,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return const Icon(
+                                            Icons.restaurant,
+                                            size: 20,
+                                            color: AppTheme.textSecondary,
+                                          );
+                                        },
+                                      )
+                                    : const Icon(
+                                        Icons.restaurant,
+                                        size: 20,
+                                        color: AppTheme.textSecondary,
+                                      ),
+                              ),
+                            ),
+                          ),
+                          if (order.items.length > 3) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '等${order.items.length}件商品',
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSizeSmall,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
-                  const Text(
-                    '等3件商品',
-                    style: TextStyle(
-                      fontSize: AppTheme.fontSizeSmall,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
-                    '¥${(45 + index * 10).toStringAsFixed(2)}',
+                    order.formattedTotalPrice,
                     style: const TextStyle(
                       fontSize: AppTheme.fontSizeLarge,
                       fontWeight: FontWeight.bold,
@@ -224,24 +393,51 @@ class _OrdersListPageState extends State<OrdersListPage>
               // 订单操作
               Row(
                 children: [
-                  Text(
-                    '2025-12-${20 + index}',
-                    style: const TextStyle(
-                      fontSize: AppTheme.fontSizeSmall,
-                      color: AppTheme.textDisabled,
+                  Expanded(
+                    child: Text(
+                      order.createTime,
+                      style: const TextStyle(
+                        fontSize: AppTheme.fontSizeSmall,
+                        color: AppTheme.textDisabled,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const Spacer(),
-                  if (status == 'pending') ...[
+                  const SizedBox(width: 8),
+                  if (order.status == 'pending') ...[
                     OutlinedButton(
-                      onPressed: () {
-                        // 取消订单
+                      onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('取消订单'),
+                            content: const Text('确定要取消此订单吗？'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(ctx, false),
+                                child: const Text('再想想'),
+                              ),
+                              ElevatedButton(
+                                onPressed: () async {
+                                  Navigator.pop(ctx, true);
+                                  await _cancelOrder(order.id);
+                                },
+                                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorRed),
+                                child: const Text('确认取消'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed == true) {
+                          _loadOrders();
+                        }
                       },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppTheme.textSecondary),
-                        minimumSize: const Size(80, 32),
+                        minimumSize: const Size(70, 30),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 12,
                           vertical: 6,
                         ),
                       ),
@@ -257,12 +453,13 @@ class _OrdersListPageState extends State<OrdersListPage>
                     ElevatedButton(
                       onPressed: () {
                         // 去支付
+                        GoRouter.of(context).go('/user/payment/${order.id}');
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryOrange,
-                        minimumSize: const Size(80, 32),
+                        minimumSize: const Size(70, 30),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 12,
                           vertical: 6,
                         ),
                       ),
@@ -271,16 +468,16 @@ class _OrdersListPageState extends State<OrdersListPage>
                         style: TextStyle(fontSize: AppTheme.fontSizeSmall, color: Colors.white),
                       ),
                     ),
-                  ] else if (status == 'finished') ...[
+                  ] else if (order.status == 'completed') ...[
                     OutlinedButton(
                       onPressed: () {
                         // 再来一单
                       },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppTheme.primaryOrange),
-                        minimumSize: const Size(80, 32),
+                        minimumSize: const Size(70, 30),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 12,
                           vertical: 6,
                         ),
                       ),
@@ -299,9 +496,9 @@ class _OrdersListPageState extends State<OrdersListPage>
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryOrange,
-                        minimumSize: const Size(80, 32),
+                        minimumSize: const Size(70, 30),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 12,
                           vertical: 6,
                         ),
                       ),
@@ -310,16 +507,16 @@ class _OrdersListPageState extends State<OrdersListPage>
                         style: TextStyle(fontSize: AppTheme.fontSizeSmall, color: Colors.white),
                       ),
                     ),
-                  ] else if (status == 'cancelled') ...[
+                  ] else if (order.status == 'cancelled') ...[
                     OutlinedButton(
                       onPressed: () {
                         // 删除订单
                       },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: AppTheme.textSecondary),
-                        minimumSize: const Size(80, 32),
+                        minimumSize: const Size(70, 30),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                          horizontal: 12,
                           vertical: 6,
                         ),
                       ),
@@ -345,14 +542,16 @@ class _OrdersListPageState extends State<OrdersListPage>
     switch (status) {
       case 'pending':
         return '待付款';
-      case 'paid':
-        return '待收货';
-      case 'finished':
+      case 'delivering':
+        return '待配送';
+      case 'delivered':
+        return '配送中';
+      case 'completed':
         return '已完成';
       case 'cancelled':
         return '已取消';
       default:
-        return '全部';
+        return status;
     }
   }
 
@@ -360,9 +559,11 @@ class _OrdersListPageState extends State<OrdersListPage>
     switch (status) {
       case 'pending':
         return AppTheme.warningYellow;
-      case 'paid':
+      case 'delivering':
         return AppTheme.infoBlue;
-      case 'finished':
+      case 'delivered':
+        return AppTheme.primaryOrange;
+      case 'completed':
         return AppTheme.successGreen;
       case 'cancelled':
         return AppTheme.textDisabled;

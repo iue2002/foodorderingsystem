@@ -55,8 +55,36 @@ class DishModel {
     this.shopImage,
   });
 
-  factory DishModel.fromJson(Map<String, dynamic> json) =>
-      _$DishModelFromJson(json);
+  factory DishModel.fromJson(Map<String, dynamic> json) {
+    // 处理嵌套的 shop 对象
+    String? shopName = json['shop_name'] as String?;
+    String? shopImage = json['shop_image'] as String?;
+
+    // 如果顶层没有 shop_name/shop_image，尝试从 shop 对象中获取
+    if (shopName == null && json['shop'] is Map) {
+      final shop = json['shop'] as Map<String, dynamic>;
+      shopName = shop['name'] as String?;
+      shopImage = shop['image'] as String?;
+    }
+
+    return DishModel(
+      id: (json['id'] as num).toInt(),
+      name: json['name'] as String,
+      price: json['price'] is num ? json['price'].toString() : (json['price'] as String),
+      image: json['image'] as String?,
+      description: json['description'] as String?,
+      status: (json['status'] as num).toInt(),
+      categoryId: (json['category_id'] as num).toInt(),
+      stock: (json['stock'] as num).toInt(),
+      sales: (json['sales'] as num).toInt(),
+      availableFrom: json['available_from'] as String?,
+      availableTo: json['available_to'] as String?,
+      createTime: json['create_time'] as String?,
+      categoryName: json['category_name'] as String?,
+      shopName: shopName,
+      shopImage: shopImage,
+    );
+  }
   Map<String, dynamic> toJson() => _$DishModelToJson(this);
 
   bool get isAvailable => status == 1;

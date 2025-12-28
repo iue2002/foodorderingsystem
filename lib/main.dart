@@ -12,20 +12,25 @@ import 'providers/review_provider.dart';
 import 'providers/admin_provider.dart';
 import 'services/router_service.dart';
 import 'services/api.dart';
+import 'services/state_monitor.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   // 初始化API服务
   ApiService.setupInterceptors();
-  // 使用 edge-to-edge 模式并让导航栏透明，以便 UI 能够延伸到底部
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-    statusBarColor: Colors.transparent,
-    statusBarBrightness: Brightness.light,
-    statusBarIconBrightness: Brightness.dark,
-  ));
-
+  // 仅在移动端调用 SystemChrome，Web/桌面跳过以避免 binaryMessenger 报错
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      statusBarColor: Colors.transparent,
+      statusBarBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
+    ));
+  }
   runApp(const MyApp());
 }
 
@@ -154,6 +159,11 @@ class _AppContent extends StatelessWidget {
           //   });
           //   return true;
           // }());
+
+          // 启动全局状态监听器：仅在后端数据发生实际变化时才刷新前端
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            StateMonitor.instance.start(context);
+          });
 
           return MaterialApp.router(
             title: '阿卜点餐',

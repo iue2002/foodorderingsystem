@@ -22,6 +22,7 @@ class OrderModel {
 
   // 扩展字段
   final String? userName;
+  final String? shopName;
   final AddressModel? address;
 
   const OrderModel({
@@ -40,10 +41,35 @@ class OrderModel {
     required this.createTime,
     required this.items,
     this.userName,
+    this.shopName,
     this.address,
   });
 
-  factory OrderModel.fromJson(Map<String, dynamic> json) => _$OrderModelFromJson(json);
+  factory OrderModel.fromJson(Map<String, dynamic> json) {
+    // 处理嵌套的 user 对象
+    String? userName = json['user_name'] as String?;
+
+    // 如果顶层没有 user_name，尝试从 user 对象中获取
+    if (userName == null && json['user'] is Map) {
+      final user = json['user'] as Map<String, dynamic>;
+      userName = user['username'] as String?;
+    }
+
+    // 处理嵌套的 shop 对象
+    String? shopName = json['shop_name'] as String?;
+
+    // 如果顶层没有 shop_name，尝试从 shop 对象中获取
+    if (shopName == null && json['shop'] is Map) {
+      final shop = json['shop'] as Map<String, dynamic>;
+      shopName = shop['name'] as String?;
+    }
+
+    return _$OrderModelFromJson({
+      ...json,
+      'userName': userName,
+      'shopName': shopName,
+    });
+  }
   Map<String, dynamic> toJson() => _$OrderModelToJson(this);
 
   double get totalPriceValue => double.tryParse(totalPrice) ?? 0.0;
@@ -101,6 +127,7 @@ class OrderModel {
     String? createTime,
     List<OrderDetailModel>? items,
     String? userName,
+    String? shopName,
     AddressModel? address,
   }) {
     return OrderModel(
@@ -117,6 +144,7 @@ class OrderModel {
       createTime: createTime ?? this.createTime,
       items: items ?? this.items,
       userName: userName ?? this.userName,
+      shopName: shopName ?? this.shopName,
       address: address ?? this.address,
     );
   }

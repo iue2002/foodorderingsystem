@@ -31,6 +31,7 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => $checkedCreate(
             .toList(),
       ),
       userName: $checkedConvert('user_name', (v) => v as String?),
+      shopName: $checkedConvert('shop_name', (v) => v as String?),
       address: $checkedConvert(
         'address',
         (v) =>
@@ -51,6 +52,7 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => $checkedCreate(
     'cancelBy': 'cancel_by',
     'createTime': 'create_time',
     'userName': 'user_name',
+    'shopName': 'shop_name',
   },
 );
 
@@ -71,6 +73,7 @@ Map<String, dynamic> _$OrderModelToJson(OrderModel instance) =>
       'create_time': instance.createTime,
       'items': instance.items,
       'user_name': instance.userName,
+      'shop_name': instance.shopName,
       'address': instance.address,
     };
 

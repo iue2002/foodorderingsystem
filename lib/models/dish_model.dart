@@ -1,4 +1,5 @@
 import 'package:json_annotation/json_annotation.dart';
+import '../services/api.dart';
 
 part 'dish_model.g.dart';
 
@@ -95,13 +96,32 @@ class DishModel {
 
   // 获取显示图片URL
   String get displayImage {
-    // 如果未提供图片或是本地路径（以 / 开头），使用随机网络图片
-    if (image == null || image?.startsWith('/') == true) {
+    // 如果未提供图片，使用随机网络图片
+    if (image == null || image!.trim().isEmpty) {
       final index = (id - 1) % _randomImageUrls.length;
       return _randomImageUrls[index];
     }
-    // 如果已经是完整的URL，直接返回
-    return image ?? _defaultFoodImage;
+
+    final url = image!.trim();
+
+    // 如果已经是完整的URL（包含 ://），直接返回
+    if (url.contains('://')) {
+      return url;
+    }
+
+    // 如果是相对路径（如 /uploads/xxx 或 uploads/xxx），转换为完整URL
+    if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
+      final path = url.startsWith('/') ? url.substring(1) : url;
+      final apiBase = ApiService.baseUrl;
+      final imageBase = apiBase.endsWith('/api')
+          ? apiBase.substring(0, apiBase.length - 4)
+          : apiBase;
+      return '$imageBase/$path';
+    }
+
+    // 其他情况，使用随机网络图片
+    final index = (id - 1) % _randomImageUrls.length;
+    return _randomImageUrls[index];
   }
 
   // 可选评分字段（若后端未提供则返回 null）

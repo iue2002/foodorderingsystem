@@ -192,7 +192,7 @@ class _OrdersManagementPageState extends State<OrdersManagementPage> {
                   Icon(Icons.store_outlined, size: 16, color: AppTheme.textSecondary),
                   const SizedBox(width: 4),
                   Text(
-                    '店铺ID: ${order.shopId ?? "-"}',
+                    order.shopName != null ? '${order.shopName} (ID: ${order.shopId ?? "-"})' : '店铺ID: ${order.shopId ?? "-"}',
                     style: TextStyle(
                       fontSize: AppTheme.fontSizeSmall,
                       color: AppTheme.textSecondary,

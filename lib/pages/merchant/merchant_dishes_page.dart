@@ -1,14 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import '../../services/api.dart';
-import '../../services/upload_service.dart';
 import '../../theme.dart';
 import '../../widgets/adaptive_image.dart';
+import '../../config/app_config.dart';
 
 class MerchantDishesPage extends StatefulWidget {
   const MerchantDishesPage({super.key});
@@ -205,53 +206,81 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                           imageUrl: selectedImageUrl,
                           isUploading: isUploading,
                           onTap: () async {
+                            print('=== 图片上传 onTap 被触发 ===');
                             setModalState(() => isUploading = true);
                             try {
+                              print('=== 开始选择图片 ===');
                               final XFile? image = await ImagePicker().pickImage(
                                 source: ImageSource.gallery,
-                                imageQuality: 100,
+                                imageQuality: 80,
+                                maxWidth: 1920,
+                                maxHeight: 1920,
                               );
-                              
+
+                              print('=== ImagePicker 结果: ${image?.path} ===');
+
                               if (image == null) {
+                                print('=== 用户取消了选择图片 ===');
                                 setModalState(() => isUploading = false);
                                 return;
                               }
 
+                              print('=== 开始裁剪图片 ===');
                               setModalState(() => isCropping = true);
 
-                              final CroppedFile? croppedFile = await ImageCropper().cropImage(
-                                sourcePath: image.path,
-                                aspectRatio: const CropAspectRatio(ratioX: 4.0, ratioY: 3.0),
-                                uiSettings: [
-                                  AndroidUiSettings(
-                                    toolbarTitle: '裁剪图片',
-                                    toolbarColor: AppTheme.primaryOrange,
-                                    toolbarWidgetColor: Colors.white,
-                                    statusBarColor: AppTheme.primaryOrange,
-                                    lockAspectRatio: true,
-                                  ),
-                                  IOSUiSettings(
-                                    title: '裁剪图片',
-                                    cancelButtonTitle: '取消',
-                                    doneButtonTitle: '完成',
-                                    aspectRatioLockEnabled: true,
-                                    resetAspectRatioEnabled: false,
-                                  ),
-                                ],
-                              );
+                              final CroppedFile? croppedFile;
+                              if (kIsWeb) {
+                                // Web 环境直接使用原图，不支持裁剪
+                                croppedFile = null;
+                              } else {
+                                croppedFile = await ImageCropper().cropImage(
+                                  sourcePath: image.path,
+                                  aspectRatio: const CropAspectRatio(ratioX: 4.0, ratioY: 3.0),
+                                  uiSettings: [
+                                    AndroidUiSettings(
+                                      toolbarTitle: '裁剪图片',
+                                      toolbarColor: AppTheme.primaryOrange,
+                                      toolbarWidgetColor: Colors.white,
+                                      statusBarColor: AppTheme.primaryOrange,
+                                      lockAspectRatio: true,
+                                    ),
+                                    IOSUiSettings(
+                                      title: '裁剪图片',
+                                      cancelButtonTitle: '取消',
+                                      doneButtonTitle: '完成',
+                                      aspectRatioLockEnabled: true,
+                                      resetAspectRatioEnabled: false,
+                                    ),
+                                  ],
+                                );
+                              }
+
+                              print('=== ImageCropper 结果: ${croppedFile?.path} ===');
 
                               if (!mounted) return;
 
-                              if (croppedFile != null) {
-                                final url = await UploadService.uploadImageFile(croppedFile, 'dishes');
-                                if (url != null) {
-                                  setModalState(() {
-                                    selectedImageUrl = url;
-                                    imageCtl.text = url;
-                                  });
-                                }
-                              }
+                              // 统一处理上传逻辑
+                              final dynamic fileToProcess = kIsWeb ? image : (croppedFile ?? image);
+                              print('=== 开始上传图片: ${fileToProcess.runtimeType} ===');
+
+                              // 读取文件并转换为 base64
+                              final bytes = await fileToProcess.readAsBytes();
+                              final base64String = base64Encode(bytes);
+                              final mimeType = fileToProcess.path.endsWith('.png')
+                                  ? 'image/png'
+                                  : (fileToProcess.path.endsWith('.jpg') || fileToProcess.path.endsWith('.jpeg'))
+                                      ? 'image/jpeg'
+                                      : 'image/jpeg';
+
+                              final imageData = 'data:$mimeType;base64,$base64String';
+
+                              print('=== 上传结果（base64）: ${imageData.substring(0, 50)}... ===');
+                              setModalState(() {
+                                selectedImageUrl = imageData;
+                                imageCtl.text = imageData;
+                              });
                             } catch (e) {
+                              print('=== 上传过程异常: $e ===');
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(content: Text('上传失败: $e')),
@@ -634,7 +663,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                     children: [
                       dish['image'] != null && (dish['image'] as String).isNotEmpty
                           ? Image.network(
-                              dish['image'],
+                              AppConfig.getImageUrl(dish['image'], kIsWeb),
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
@@ -747,7 +776,15 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
-          value: selectedCategoryId,
+          // 如果当前选中的分类不在可选项中（例如被过滤为热销），
+          // 则传 null 避免 Dropdown 的断言失败。
+          value: (() {
+            if (selectedCategoryId == null) return null;
+            final exists = categories
+                .where((cat) => (cat['name'] as String?)?.trim() != '热销')
+                .any((c) => (c['id'] as int) == selectedCategoryId);
+            return exists ? selectedCategoryId : null;
+          })(),
           isExpanded: true,
           hint: Row(
             children: [
@@ -810,7 +847,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: AdaptiveImage(
-                url: imageUrl,
+                url: AppConfig.getImageUrl(imageUrl, kIsWeb),
                 width: double.infinity,
                 height: double.infinity,
                 borderRadius: 0,

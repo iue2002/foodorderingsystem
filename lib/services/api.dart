@@ -1,20 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
 // removed unused model imports to satisfy analyzer
 
 class ApiService {
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
 
-  // 根据平台选择合适的 baseUrl
-  static String get _baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:3000/api';
-    }
-    // 真机调试：使用电脑的局域网IP
-    // 注意：手机和电脑需要在同一个网络（如手机热点或WiFi）
-    return 'http://192.168.1.11:3000/api';
-  }
+  // 根据平台选择合适的 baseUrl - 使用 AppConfig 统一配置
+  static String get _baseUrl => AppConfig.getApiBaseUrl(kIsWeb);
 
   // 公开的 baseUrl getter，供其他服务使用
   static String get baseUrl => _baseUrl;

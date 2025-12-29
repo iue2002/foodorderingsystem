@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
-import '../services/api.dart';
+import 'package:flutter/foundation.dart';
+import '../config/app_config.dart';
 
 part 'dish_model.g.dart';
 
@@ -11,10 +12,6 @@ const _randomImageUrls = [
   'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=400&fit=crop',
   'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=400&fit=crop',
 ];
-
-// 默认菜品图片
-const _defaultFoodImage =
-    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=400&fit=crop';
 
 @JsonSerializable()
 class DishModel {
@@ -102,26 +99,8 @@ class DishModel {
       return _randomImageUrls[index];
     }
 
-    final url = image!.trim();
-
-    // 如果已经是完整的URL（包含 ://），直接返回
-    if (url.contains('://')) {
-      return url;
-    }
-
-    // 如果是相对路径（如 /uploads/xxx 或 uploads/xxx），转换为完整URL
-    if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
-      final path = url.startsWith('/') ? url.substring(1) : url;
-      final apiBase = ApiService.baseUrl;
-      final imageBase = apiBase.endsWith('/api')
-          ? apiBase.substring(0, apiBase.length - 4)
-          : apiBase;
-      return '$imageBase/$path';
-    }
-
-    // 其他情况，使用随机网络图片
-    final index = (id - 1) % _randomImageUrls.length;
-    return _randomImageUrls[index];
+    // 使用 AppConfig 统一处理图片 URL
+    return AppConfig.getImageUrl(image!, kIsWeb);
   }
 
   // 可选评分字段（若后端未提供则返回 null）

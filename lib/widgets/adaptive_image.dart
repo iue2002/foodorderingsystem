@@ -46,6 +46,27 @@ class AdaptiveImage extends StatelessWidget {
         } catch (e) {
           child = _fallbackIcon();
         }
+      } else if (u.contains('://')) {
+        // 已是完整 URL（http:// 或 https://），直接使用
+        child = CachedNetworkImage(
+          imageUrl: u,
+          width: width,
+          height: height,
+          fit: fit,
+          placeholder: (ctx, _) => SizedBox(
+            width: width,
+            height: height,
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+          errorWidget: (ctx, _, __) => _fallbackIcon(),
+          fadeInDuration: const Duration(milliseconds: 300),
+        );
       } else {
         // 处理相对路径（如 /uploads/avatars/xxx.jpg）
         String finalUrl = u;

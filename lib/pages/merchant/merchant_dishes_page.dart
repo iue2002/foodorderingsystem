@@ -662,23 +662,12 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                   child: Stack(
                     children: [
                       dish['image'] != null && (dish['image'] as String).isNotEmpty
-                          ? Image.network(
-                              AppConfig.getImageUrl(dish['image'], kIsWeb),
-                              fit: BoxFit.cover,
+                          ? AdaptiveImage(
+                              url: AppConfig.getImageUrl(dish['image'], kIsWeb),
                               width: double.infinity,
                               height: double.infinity,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: AppTheme.background,
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.fastfood,
-                                      size: 48,
-                                      color: AppTheme.textDisabled,
-                                    ),
-                                  ),
-                                );
-                              },
+                              borderRadius: 12,
+                              fit: BoxFit.cover,
                             )
                           : Container(
                               color: AppTheme.background,

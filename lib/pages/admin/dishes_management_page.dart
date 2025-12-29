@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import '../../theme.dart';
 import '../../services/api.dart';
 import '../../providers/dish_provider.dart';
 import '../../providers/admin_provider.dart';
 import '../../models/dish_model.dart';
+import '../../config/app_config.dart';
+import '../../widgets/adaptive_image.dart';
 
 class DishesManagementPage extends StatefulWidget {
   const DishesManagementPage({super.key});
@@ -262,23 +265,12 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                   child: Stack(
                     children: [
                       dish.image != null && dish.image!.isNotEmpty
-                          ? Image.network(
-                              dish.image!,
-                              fit: BoxFit.cover,
+                          ? AdaptiveImage(
+                              url: AppConfig.getImageUrl(dish.image, kIsWeb),
                               width: double.infinity,
                               height: double.infinity,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: AppTheme.background,
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.fastfood,
-                                      size: 48,
-                                      color: AppTheme.textDisabled,
-                                    ),
-                                  ),
-                                );
-                              },
+                              borderRadius: 12,
+                              fit: BoxFit.cover,
                             )
                           : Container(
                               color: AppTheme.background,

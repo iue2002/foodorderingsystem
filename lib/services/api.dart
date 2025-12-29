@@ -13,7 +13,7 @@ class ApiService {
     }
     // 真机调试：使用电脑的局域网IP
     // 注意：手机和电脑需要在同一个网络（如手机热点或WiFi）
-    return 'http://192.168.1.10:3000/api';
+    return 'http://192.168.1.11:3000/api';
   }
 
   // 公开的 baseUrl getter，供其他服务使用
@@ -131,6 +131,14 @@ class ApiService {
         },
       ),
     );
+  }
+
+  static Future<Response> getCurrentUser() async {
+    return _safeRequest(() => dio.get('/auth/me'));
+  }
+
+  static Future<Response> updateCurrentUser(Map<String, dynamic> data) async {
+    return _safeRequest(() => dio.put('/auth/me', data: data));
   }
 
   // ============= 分类相关 =============
@@ -323,11 +331,35 @@ class ApiService {
           'items': items,
           if (couponCode != null) 'couponCode': couponCode,
           if (addressId != null) 'addressId': addressId,
-          'payType': payType ?? 'wechat',
+          if (payType != null) 'payType': payType,
           if (remark != null) 'remark': remark,
         },
       ),
     );
+  }
+
+  static Future<Response> payOrder(int orderId) async {
+    return _safeRequest(() => dio.put('/orders/$orderId/pay'));
+  }
+
+  static Future<Response> cancelOrder(
+    int orderId, {
+    String? cancelBy,
+    String? cancelReason,
+  }) async {
+    return _safeRequest(
+      () => dio.put(
+        '/orders/$orderId/cancel',
+        data: {
+          if (cancelBy != null) 'cancelBy': cancelBy,
+          if (cancelReason != null) 'cancelReason': cancelReason,
+        },
+      ),
+    );
+  }
+
+  static Future<Response> completeOrder(int orderId) async {
+    return _safeRequest(() => dio.put('/orders/$orderId/complete'));
   }
 
   static Future<Response> getOrderDetail(int orderId) async {
@@ -347,41 +379,6 @@ class ApiService {
     );
   }
 
-  static Future<Response> cancelOrder(
-    int orderId, {
-    String? cancelBy,
-    String? cancelReason,
-  }) async {
-    return _safeRequest(
-      () => dio.put(
-        '/orders/$orderId/cancel',
-        data: {
-          if (cancelBy != null) 'cancelBy': cancelBy,
-          if (cancelReason != null) 'cancelReason': cancelReason,
-        },
-      ),
-    );
-  }
-
-  static Future<Response> payOrder(int orderId) async {
-    return _safeRequest(
-      () => dio.put('/orders/$orderId/pay'),
-    );
-  }
-
-  // 商家操作订单
-  static Future<Response> deliverOrder(int orderId) async {
-    return _safeRequest(
-      () => dio.put('/orders/$orderId/deliver'),
-    );
-  }
-
-  static Future<Response> completeOrder(int orderId) async {
-    return _safeRequest(
-      () => dio.put('/orders/$orderId/complete'),
-    );
-  }
-
   // ============= Admin: 用户管理相关 =============
   static Future<Response> getUserDetail(int userId) async {
     return _safeRequest(() => dio.get('/admin/users/$userId'));
@@ -392,17 +389,6 @@ class ApiService {
     Map<String, dynamic> data,
   ) async {
     return _safeRequest(() => dio.put('/admin/users/$userId', data: data));
-  }
-
-  // ============= 当前用户信息 =============
-  static Future<Response> getCurrentUser() async {
-    return _safeRequest(() => dio.get('/auth/me'));
-  }
-
-  static Future<Response> updateCurrentUser(
-    Map<String, dynamic> data,
-  ) async {
-    return _safeRequest(() => dio.put('/auth/me', data: data));
   }
 
   static Future<Response> deleteUser(int userId) async {
@@ -434,11 +420,25 @@ class ApiService {
     );
   }
 
-  static Future<Response> getAllOrders({int page = 1, int limit = 20}) async {
+  static Future<Response> getAllOrders({
+    int page = 1,
+    int limit = 20,
+    String? status,
+    int? userId,
+    int? merchantId,
+    int? shopId,
+  }) async {
     return _safeRequest(
       () => dio.get(
         '/admin/orders',
-        queryParameters: {'page': page, 'limit': limit},
+        queryParameters: {
+          'page': page,
+          'limit': limit,
+          if (status != null) 'status': status,
+          if (userId != null) 'userId': userId,
+          if (merchantId != null) 'merchantId': merchantId,
+          if (shopId != null) 'shopId': shopId,
+        },
       ),
     );
   }

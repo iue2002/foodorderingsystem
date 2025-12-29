@@ -4,6 +4,8 @@ import '../../theme.dart';
 import '../../services/api.dart';
 import '../../models/dish_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../models/order_model.dart';
+import '../profile/address_list_page.dart';
 import 'package:provider/provider.dart';
 
 class CheckoutPage extends StatefulWidget {
@@ -18,15 +20,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
   int _quantity = 1;
   DishModel? _dish;
   bool _loading = true;
+  bool _addressLoading = false;
+  AddressModel? _selectedAddress;
   final _noteController = TextEditingController();
-  String _selectedPaymentMethod = 'wechat';
   bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
     // 确保在首帧之后再读取 GoRouter 的 context，避免在构建前访问导致异常
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadDish());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadDish();
+      _loadDefaultAddress();
+    });
   }
 
   @override
@@ -99,8 +105,49 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   }
 
+  Future<void> _loadDefaultAddress() async {
+    if (!mounted) return;
+    setState(() => _addressLoading = true);
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final userId = authProvider.user?.id;
+      if (userId == null) {
+        setState(() => _addressLoading = false);
+        return;
+      }
+
+      final resp = await ApiService.getAddress(userId);
+      if (resp.data['ok'] == true) {
+        final list = (resp.data['data'] as List)
+            .map((e) => AddressModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        AddressModel? def;
+        if (list.isNotEmpty) {
+          def = list.firstWhere(
+            (a) => a.isDefaultAddress,
+            orElse: () => list.first,
+          );
+        }
+        setState(() {
+          _selectedAddress = def;
+          _addressLoading = false;
+        });
+      } else {
+        setState(() => _addressLoading = false);
+      }
+    } catch (e) {
+      setState(() => _addressLoading = false);
+    }
+  }
+
   Future<void> _submitOrder() async {
     if (_dish == null || _submitting) return;
+    if (_selectedAddress == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请选择收货地址'), backgroundColor: AppTheme.errorRed),
+      );
+      return;
+    }
 
     setState(() => _submitting = true);
 
@@ -109,7 +156,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
         items: [
           {'dishId': _dishId!, 'quantity': _quantity, 'price': _dish!.price}
         ],
-        payType: _selectedPaymentMethod,
+        addressId: _selectedAddress?.id,
+        payType: 'wechat',
         remark: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
       );
 
@@ -176,9 +224,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _buildOrderCard(),
+                _buildAddressCard(),
                 const SizedBox(height: 16),
-                _buildPaymentCard(),
+                _buildOrderCard(),
                 const SizedBox(height: 16),
                 _buildRemarkCard(),
               ],
@@ -186,6 +234,115 @@ class _CheckoutPageState extends State<CheckoutPage> {
           ),
           _buildBottomBar(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildAddressCard() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  '收货地址',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSizeLarge,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () async {
+                    await context.push('/user/profile/address');
+                    await _loadDefaultAddress();
+                  },
+                  icon: const Icon(Icons.edit_location_alt, size: 18),
+                  label: const Text('管理地址'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_addressLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_selectedAddress == null)
+              TextButton.icon(
+                onPressed: () async {
+                  await context.push('/user/profile/address');
+                  await _loadDefaultAddress();
+                },
+                icon: const Icon(Icons.add_location_alt),
+                label: const Text('添加收货地址'),
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.person, size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 6),
+                      Text(
+                        _selectedAddress!.consignee,
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeMedium,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Icon(Icons.phone, size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 4),
+                      Text(
+                        _selectedAddress!.phone,
+                        style: const TextStyle(
+                          fontSize: AppTheme.fontSizeSmall,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on, size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _selectedAddress!.detail,
+                          style: const TextStyle(
+                            fontSize: AppTheme.fontSizeSmall,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_selectedAddress!.isDefaultAddress)
+                    Container(
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryOrange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        '默认地址',
+                        style: TextStyle(
+                          color: AppTheme.primaryOrange,
+                          fontSize: AppTheme.fontSizeCaption,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -292,76 +449,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentCard() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '支付方式',
-              style: TextStyle(
-                fontSize: AppTheme.fontSizeLarge,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildPaymentOption('alipay', '支付宝', Icons.account_balance_wallet_outlined, AppTheme.primaryOrange),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildPaymentOption('wechat', '微信支付', Icons.payment_outlined, AppTheme.successGreen),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentOption(String value, String label, IconData icon, Color color) {
-    final isSelected = _selectedPaymentMethod == value;
-    return InkWell(
-      onTap: () => setState(() => _selectedPaymentMethod = value),
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          color: isSelected ? color.withOpacity(0.1) : AppTheme.background,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? color : AppTheme.border,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: isSelected ? color : AppTheme.textSecondary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: AppTheme.fontSizeMedium,
-                  color: isSelected ? color : AppTheme.textPrimary,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ),
-            if (isSelected)
-              Icon(Icons.check_circle, color: color, size: 20),
           ],
         ),
       ),

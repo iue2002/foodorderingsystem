@@ -44,6 +44,9 @@ Shop.belongsTo(User, { foreignKey: 'merchant_id' });
 User.hasOne(Shop, { foreignKey: 'merchant_id' });
 Dish.belongsTo(Shop, { foreignKey: 'shop_id' });
 Shop.hasMany(Dish, { foreignKey: 'shop_id' });
+// order-shop associations
+Order.belongsTo(Shop, { foreignKey: 'shop_id', as: 'shop' });
+Shop.hasMany(Order, { foreignKey: 'shop_id' });
 
 module.exports = {
   sequelize,

@@ -1,9 +1,60 @@
 const express = require('express');
 const router = express.Router();
-const { Order, OrderDetail, Dish, sequelize } = require('../models');
+const { Order, OrderDetail, Dish, User, Shop, sequelize } = require('../models');
 const auth = require('../middleware/auth');
 const adminOnly = require('../middleware/admin');
 const { Op } = require('sequelize');
+
+// GET /api/admin/orders - 获取所有订单列表
+router.get('/orders', auth, adminOnly, async (req, res) => {
+  try{
+    const { page = 1, limit = 20, status, userId, merchantId, shopId } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+    
+    const where = {};
+    if(status) where.status = status;
+    if(userId) where.user_id = parseInt(userId);
+    if(merchantId) where.merchant_id = parseInt(merchantId);
+    if(shopId) where.shop_id = parseInt(shopId);
+
+    const { count, rows } = await Order.findAndCountAll({
+      where,
+      include: [
+        {
+          model: OrderDetail,
+          as: 'items',
+          include: [{ model: Dish }]
+        },
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'username', 'phone', 'email'],
+          required: true
+        },
+        {
+          model: Shop,
+          as: 'shop',
+          attributes: ['id', 'name'],
+          required: false
+        }
+      ],
+      order: [['create_time', 'DESC']],
+      limit: parseInt(limit),
+      offset: offset
+    });
+
+    return res.json({ 
+      ok: true, 
+      data: rows, 
+      total: count,
+      page: parseInt(page),
+      limit: parseInt(limit)
+    });
+  }catch(e){
+    console.error('admin list orders error', e);
+    return res.status(500).json({ error: 'server error' });
+  }
+});
 
 // PUT /api/admin/orders/:id/status  -- body { status: 'paid' }
 router.put('/orders/:id/status', auth, adminOnly, async (req, res) => {

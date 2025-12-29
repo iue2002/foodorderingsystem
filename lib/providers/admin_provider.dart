@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/user_model.dart';
+import '../models/order_model.dart';
 import '../services/api.dart';
 import '../services/auth_service.dart';
 import '../utils/toast_utils.dart';
@@ -51,30 +52,36 @@ class SalesRankingModel {
 class AdminProvider with ChangeNotifier {
   List<UserModel> _users = [];
   List<UserModel> _pendingMerchants = [];
+  List<OrderModel> _orders = [];
   List<StatisticsModel> _revenueStats = [];
   List<SalesRankingModel> _salesRanking = [];
   bool _isLoading = false;
   bool _isUpdatingUser = false;
   bool _isLoadingStats = false;
+  bool _isLoadingOrders = false;
   String? _errorMessage;
   int _currentPage = 1;
   int _totalUsers = 0;
+  int _totalOrders = 0;
   bool _hasMore = true;
 
   // Getters
   List<UserModel> get users => List.unmodifiable(_users);
   List<UserModel> get pendingMerchants => List.unmodifiable(_pendingMerchants);
+  List<OrderModel> get orders => List.unmodifiable(_orders);
   List<StatisticsModel> get revenueStats => List.unmodifiable(_revenueStats);
   List<SalesRankingModel> get salesRanking => List.unmodifiable(_salesRanking);
   bool get isLoading => _isLoading;
   bool get isUpdatingUser => _isUpdatingUser;
   bool get isLoadingStats => _isLoadingStats;
+  bool get isLoadingOrders => _isLoadingOrders;
   bool get hasError => _errorMessage != null;
   String? get errorMessage => _errorMessage;
   bool get isEmpty => _users.isEmpty;
   bool get isNotEmpty => _users.isNotEmpty;
   int get currentPage => _currentPage;
   int get totalUsers => _totalUsers;
+  int get totalOrders => _totalOrders;
   bool get hasMore => _hasMore;
 
   // 清除错误信息
@@ -542,6 +549,101 @@ class AdminProvider with ChangeNotifier {
       ToastUtils.showError(_errorMessage!);
       return false;
     }
+  }
+
+  // ============= 订单管理 =============
+
+  // 获取所有订单列表
+  Future<bool> loadOrders({
+    bool refresh = false,
+    int page = 1,
+    int limit = 20,
+    String? status,
+    int? userId,
+    int? merchantId,
+    int? shopId,
+  }) async {
+    if (_isLoadingOrders) return false;
+
+    try {
+      _isLoadingOrders = true;
+      _errorMessage = null;
+
+      if (refresh) {
+        _currentPage = 1;
+        _orders.clear();
+      }
+
+      final response = await ApiService.getAllOrders(
+        page: page,
+        limit: limit,
+        status: status,
+        userId: userId,
+        merchantId: merchantId,
+        shopId: shopId,
+      );
+
+      if (response.data['ok'] == true) {
+        final List<dynamic> ordersData = response.data['data'] ?? [];
+        _totalOrders = response.data['total'] ?? 0;
+        _orders = ordersData.map((json) => OrderModel.fromJson(json)).toList();
+        _currentPage = page;
+
+        notifyListeners();
+        return true;
+      } else {
+        _errorMessage = response.data['message'] ?? '获取订单列表失败';
+        ToastUtils.showError(_errorMessage!);
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = '网络错误：$e';
+      ToastUtils.showError(_errorMessage!);
+      return false;
+    } finally {
+      _isLoadingOrders = false;
+    }
+  }
+
+  // 更新订单状态
+  Future<bool> updateOrderStatus(int orderId, String status) async {
+    try {
+      final response = await ApiService.updateOrderStatus(orderId, status);
+      if (response.data['ok'] == true) {
+        // 更新本地订单状态
+        final index = _orders.indexWhere((order) => order.id == orderId);
+        if (index != -1) {
+          _orders[index] = _orders[index].copyWith(status: status);
+          notifyListeners();
+        }
+        ToastUtils.showSuccess('订单状态更新成功');
+        return true;
+      } else {
+        _errorMessage = response.data['message'] ?? '更新订单状态失败';
+        ToastUtils.showError(_errorMessage!);
+        return false;
+      }
+    } catch (e) {
+      _errorMessage = '网络错误：$e';
+      ToastUtils.showError(_errorMessage!);
+      return false;
+    }
+  }
+
+  // 刷新订单列表
+  Future<bool> refreshOrders({
+    String? status,
+    int? userId,
+    int? merchantId,
+    int? shopId,
+  }) async {
+    return await loadOrders(
+      refresh: true,
+      status: status,
+      userId: userId,
+      merchantId: merchantId,
+      shopId: shopId,
+    );
   }
 
   // 释放资源

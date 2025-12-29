@@ -24,6 +24,7 @@ class _UserHomePageState extends State<UserHomePage> {
   String? _sortBy = null;
   bool _sortDesc = true;
   Timer? _debounce;
+  
 
   @override
   void initState() {
@@ -295,7 +296,7 @@ class _UserHomePageState extends State<UserHomePage> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: inStock
-                          ? () => _immediateOrder(dish)
+                          ? () => _showOrderModal(dish)
                           : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryOrange,
@@ -325,11 +326,10 @@ class _UserHomePageState extends State<UserHomePage> {
     );
   }
 
-  Future<void> _immediateOrder(DishModel dish) async {
-    // 跳转到确认订单页面，传递菜品ID
-    if (mounted) {
-      context.go('/user/checkout?dishId=${dish.id}&quantity=1');
-    }
+  // 显示订单弹窗
+  void _showOrderModal(DishModel dish) {
+    // 直接跳到确认订单页，统一使用同一确认/支付流程
+    context.go('/user/checkout?dishId=${dish.id}&quantity=1');
   }
 
   // 分类标签

@@ -105,8 +105,7 @@ class _OrdersManagementPageState extends State<OrdersManagementPage> {
     final statusList = [
       {'value': 'all', 'label': '全部'},
       {'value': 'pending', 'label': '待支付'},
-      {'value': 'delivering', 'label': '待配送'},
-      {'value': 'delivered', 'label': '配送中'},
+      {'value': 'delivering', 'label': '配送中'},
       {'value': 'completed', 'label': '已完成'},
       {'value': 'cancelled', 'label': '已取消'},
     ];
@@ -278,10 +277,6 @@ class _OrdersManagementPageState extends State<OrdersManagementPage> {
         break;
       case 'delivering':
         color = AppTheme.infoBlue;
-        label = '待配送';
-        break;
-      case 'delivered':
-        color = AppTheme.primaryOrange;
         label = '配送中';
         break;
       case 'completed':

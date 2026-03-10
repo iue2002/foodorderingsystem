@@ -41,7 +41,8 @@ class StateMonitor {
       final data = resp.data['data'] as List?;
       if (data != null && data.isNotEmpty) {
         final item = data[0] as Map<String, dynamic>;
-        latest = (item['create_time'] ?? item['id']?.toString() ?? '').toString();
+        latest = (item['create_time'] ?? item['id']?.toString() ?? '')
+            .toString();
       }
 
       final sig = '$total|$latest';

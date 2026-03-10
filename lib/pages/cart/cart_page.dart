@@ -59,7 +59,10 @@ class _CartPageState extends State<CartPage> {
           const SizedBox(height: 8),
           const Text(
             '快去选择心仪的美食吧',
-            style: TextStyle(fontSize: AppTheme.fontSizeMedium, color: AppTheme.textDisabled),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeMedium,
+              color: AppTheme.textDisabled,
+            ),
           ),
           const SizedBox(height: 24),
           ElevatedButton(

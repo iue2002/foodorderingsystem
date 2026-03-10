@@ -68,7 +68,9 @@ class DishModel {
     return DishModel(
       id: (json['id'] as num).toInt(),
       name: json['name'] as String,
-      price: json['price'] is num ? json['price'].toString() : (json['price'] as String),
+      price: json['price'] is num
+          ? json['price'].toString()
+          : (json['price'] as String),
       image: json['image'] as String?,
       description: json['description'] as String?,
       status: (json['status'] as num).toInt(),

@@ -52,7 +52,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
       print('CheckoutPage: dishId为空');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('菜品信息错误'), backgroundColor: AppTheme.errorRed),
+          const SnackBar(
+            content: Text('菜品信息错误'),
+            backgroundColor: AppTheme.errorRed,
+          ),
         );
         Navigator.pop(context);
       }
@@ -94,7 +97,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('加载菜品失败: $e'), backgroundColor: AppTheme.errorRed),
+          SnackBar(
+            content: Text('加载菜品失败: $e'),
+            backgroundColor: AppTheme.errorRed,
+          ),
         );
         Navigator.pop(context);
       }
@@ -144,7 +150,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (_dish == null || _submitting) return;
     if (_selectedAddress == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请选择收货地址'), backgroundColor: AppTheme.errorRed),
+        const SnackBar(
+          content: Text('请选择收货地址'),
+          backgroundColor: AppTheme.errorRed,
+        ),
       );
       return;
     }
@@ -154,11 +163,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
     try {
       final resp = await ApiService.createOrder(
         items: [
-          {'dishId': _dishId!, 'quantity': _quantity, 'price': _dish!.price}
+          {'dishId': _dishId!, 'quantity': _quantity, 'price': _dish!.price},
         ],
         addressId: _selectedAddress?.id,
         payType: 'wechat',
-        remark: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+        remark: _noteController.text.trim().isEmpty
+            ? null
+            : _noteController.text.trim(),
       );
 
       if (resp.data['ok'] == true && mounted) {
@@ -284,7 +295,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.person, size: 16, color: AppTheme.textSecondary),
+                      const Icon(
+                        Icons.person,
+                        size: 16,
+                        color: AppTheme.textSecondary,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         _selectedAddress!.consignee,
@@ -295,7 +310,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Icon(Icons.phone, size: 16, color: AppTheme.textSecondary),
+                      const Icon(
+                        Icons.phone,
+                        size: 16,
+                        color: AppTheme.textSecondary,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         _selectedAddress!.phone,
@@ -309,7 +328,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 16, color: AppTheme.textSecondary),
+                      const Icon(
+                        Icons.location_on,
+                        size: 16,
+                        color: AppTheme.textSecondary,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -325,7 +348,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   if (_selectedAddress!.isDefaultAddress)
                     Container(
                       margin: const EdgeInsets.only(top: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primaryOrange.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(6),
@@ -369,13 +395,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return const Center(
-                            child: Icon(Icons.restaurant, color: AppTheme.primaryOrange, size: 32),
+                            child: Icon(
+                              Icons.restaurant,
+                              color: AppTheme.primaryOrange,
+                              size: 32,
+                            ),
                           );
                         },
                       ),
                     )
                   : const Center(
-                      child: Icon(Icons.restaurant, color: AppTheme.primaryOrange, size: 32),
+                      child: Icon(
+                        Icons.restaurant,
+                        color: AppTheme.primaryOrange,
+                        size: 32,
+                      ),
                     ),
             ),
             const SizedBox(width: 12),
@@ -417,11 +451,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              onPressed: _quantity > 1 ? () => setState(() => _quantity--) : null,
+                              onPressed: _quantity > 1
+                                  ? () => setState(() => _quantity--)
+                                  : null,
                               icon: const Icon(Icons.remove, size: 18),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
-                              color: _quantity > 1 ? AppTheme.textPrimary : AppTheme.textDisabled,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 32,
+                              ),
+                              color: _quantity > 1
+                                  ? AppTheme.textPrimary
+                                  : AppTheme.textDisabled,
                             ),
                             Container(
                               width: 40,
@@ -435,11 +479,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               ),
                             ),
                             IconButton(
-                              onPressed: _quantity < 99 ? () => setState(() => _quantity++) : null,
+                              onPressed: _quantity < 99
+                                  ? () => setState(() => _quantity++)
+                                  : null,
                               icon: const Icon(Icons.add, size: 18),
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
-                              color: _quantity < 99 ? AppTheme.primaryOrange : AppTheme.textDisabled,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 36,
+                                minHeight: 32,
+                              ),
+                              color: _quantity < 99
+                                  ? AppTheme.primaryOrange
+                                  : AppTheme.textDisabled,
                             ),
                           ],
                         ),
@@ -494,15 +548,21 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
               maxLines: 3,
               maxLength: 200,
-              buildCounter: (context, {required currentLength, required maxLength, required isFocused}) {
-                return Text(
-                  '$currentLength/$maxLength',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppTheme.textDisabled,
-                  ),
-                );
-              },
+              buildCounter:
+                  (
+                    context, {
+                    required currentLength,
+                    required maxLength,
+                    required isFocused,
+                  }) {
+                    return Text(
+                      '$currentLength/$maxLength',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textDisabled,
+                      ),
+                    );
+                  },
             ),
           ],
         ),
@@ -557,18 +617,27 @@ class _CheckoutPageState extends State<CheckoutPage> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryOrange,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 14,
+                ),
                 minimumSize: const Size(120, 48),
               ),
               child: _submitting
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Text(
                       '提交订单',
-                      style: TextStyle(fontSize: AppTheme.fontSizeLarge, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSizeLarge,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
             ),
           ],

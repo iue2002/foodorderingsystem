@@ -42,7 +42,13 @@ class _LoginPageState extends State<LoginPage> {
     debugPrint('登录结果: success=$success');
 
     if (success && mounted) {
-      debugPrint('登录成功，跳转到: ${authProvider.isAdmin ? "/admin" : authProvider.isMerchant ? "/merchant" : "/user"}');
+      debugPrint(
+        '登录成功，跳转到: ${authProvider.isAdmin
+            ? "/admin"
+            : authProvider.isMerchant
+            ? "/merchant"
+            : "/user"}',
+      );
       if (authProvider.isAdmin) {
         context.go('/admin');
       } else if (authProvider.isMerchant) {
@@ -133,7 +139,9 @@ class _LoginPageState extends State<LoginPage> {
                           prefixIcon: const Icon(Icons.lock_outline, size: 22),
                           suffixIcon: IconButton(
                             icon: Icon(
-                              _isPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                              _isPasswordVisible
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
                               size: 22,
                             ),
                             onPressed: () {
@@ -168,13 +176,13 @@ class _LoginPageState extends State<LoginPage> {
                             minimumSize: const Size(0, 32),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                            child: Text(
-                              '忘记密码？',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textSecondary,
-                              ),
+                          child: Text(
+                            '忘记密码？',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
                             ),
+                          ),
                         ),
                       ),
 
@@ -198,7 +206,9 @@ class _LoginPageState extends State<LoginPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
                               )
                             : const Text(
@@ -228,7 +238,9 @@ class _LoginPageState extends State<LoginPage> {
                               context.go('/register');
                             },
                             style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               minimumSize: Size.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
@@ -316,10 +328,7 @@ class _LoginPageState extends State<LoginPage> {
           width: 50,
           child: Text(
             '$role:',
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppTheme.textSecondary,
-            ),
+            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
           ),
         ),
         Expanded(

@@ -16,15 +16,7 @@ class CategoryTabs extends StatefulWidget {
 }
 
 class _CategoryTabsState extends State<CategoryTabs> {
-  final List<String> _categories = [
-    '全部',
-    '套餐',
-    '小吃',
-    '饮品',
-    '主食',
-    '烧烤',
-    '甜点',
-  ];
+  final List<String> _categories = ['全部', '套餐', '小吃', '饮品', '主食', '烧烤', '甜点'];
 
   @override
   Widget build(BuildContext context) {

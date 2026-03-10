@@ -29,9 +29,11 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
     try {
       final userResp = await ApiService.getUserDetail(widget.userId);
       if (userResp.data['ok'] == true) {
-        setState(() => _user = Map<String, dynamic>.from(userResp.data['data']));
+        setState(
+          () => _user = Map<String, dynamic>.from(userResp.data['data']),
+        );
       }
-      
+
       // 加载用户订单
       _loadOrders();
     } catch (e) {
@@ -70,8 +72,12 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
         final orderId = (order['id'] ?? '').toString();
         final shopName = (order['shopName'] ?? '').toString().toLowerCase();
         final items = (order['orderItems'] ?? []) as List;
-        final dishNames = items.map((item) => (item['dishName'] ?? '').toString().toLowerCase()).join(' ');
-        return orderId.contains(query) || shopName.contains(query) || dishNames.contains(query);
+        final dishNames = items
+            .map((item) => (item['dishName'] ?? '').toString().toLowerCase())
+            .join(' ');
+        return orderId.contains(query) ||
+            shopName.contains(query) ||
+            dishNames.contains(query);
       }).toList();
     });
   }
@@ -89,9 +95,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.errorRed,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorRed),
             child: const Text('删除'),
           ),
         ],
@@ -127,18 +131,16 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _user == null
-              ? const Center(child: Text('未找到用户'))
-              : Column(
-                  children: [
-                    // 用户基本信息卡片
-                    _buildUserInfoCard(),
-                    
-                    // 订单列表
-                    Expanded(
-                      child: _buildOrdersSection(),
-                    ),
-                  ],
-                ),
+          ? const Center(child: Text('未找到用户'))
+          : Column(
+              children: [
+                // 用户基本信息卡片
+                _buildUserInfoCard(),
+
+                // 订单列表
+                Expanded(child: _buildOrdersSection()),
+              ],
+            ),
     );
   }
 
@@ -190,11 +192,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
                           },
                         ),
                       )
-                    : const Icon(
-                        Icons.person,
-                        size: 32,
-                        color: Colors.white,
-                      ),
+                    : const Icon(Icons.person, size: 32, color: Colors.white),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -227,7 +225,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
               ),
             ],
           ),
-          
+
           // 右上角小字号显示身份
           const SizedBox(height: 8),
           Row(
@@ -250,7 +248,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
               ),
             ],
           ),
-          
+
           // 操作按钮
           const SizedBox(height: 20),
           Row(
@@ -346,10 +344,15 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
                 decoration: InputDecoration(
                   hintText: '搜索商品名、订单号、商家店铺',
                   prefixIcon: const Icon(Icons.search),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 0,
+                    horizontal: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: AppTheme.textSecondary.withOpacity(0.2)),
+                    borderSide: BorderSide(
+                      color: AppTheme.textSecondary.withOpacity(0.2),
+                    ),
                   ),
                   isDense: true,
                   filled: true,
@@ -374,6 +377,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
       ],
     );
   }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -401,10 +405,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
           const SizedBox(height: 16),
           Text(
             '暂无订单记录',
-            style: TextStyle(
-              fontSize: 16,
-              color: AppTheme.textSecondary,
-            ),
+            style: TextStyle(fontSize: 16, color: AppTheme.textSecondary),
           ),
         ],
       ),
@@ -415,7 +416,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
     final status = order['status'] ?? 0;
     String statusText = '未知';
     Color statusColor = AppTheme.textSecondary;
-    
+
     switch (status) {
       case 1:
         statusText = '待确认';
@@ -472,7 +473,10 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppTheme.primaryOrange.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(6),
@@ -499,47 +503,49 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
                         ),
                       ],
                     ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          statusText,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: statusColor,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: statusColor,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ],
+                    ),
+                  ],
                 ),
-                
+
                 // 订单商品
                 const SizedBox(height: 12),
-                ...List.generate(
-                  orderItems.length > 3 ? 3 : orderItems.length,
-                  (index) {
-                    final item = orderItems[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 4),
-                          Text(
-                            '${item['dishName'] ?? '未知菜品'} x${item['quantity'] ?? 1}',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.textPrimary,
-                            ),
+                ...List.generate(orderItems.length > 3 ? 3 : orderItems.length, (
+                  index,
+                ) {
+                  final item = orderItems[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 4),
+                        Text(
+                          '${item['dishName'] ?? '未知菜品'} x${item['quantity'] ?? 1}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textPrimary,
                           ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
                 if (orderItems.length > 3)
                   Text(
                     '等${orderItems.length}件商品',
@@ -548,7 +554,7 @@ class _AdminUserDetailPageState extends State<AdminUserDetailPage> {
                       color: AppTheme.textSecondary,
                     ),
                   ),
-                
+
                 // 金额和时间
                 const SizedBox(height: 12),
                 Row(

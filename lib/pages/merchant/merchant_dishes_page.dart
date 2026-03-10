@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -87,7 +88,9 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       final resp = await ApiService.dio.get('/categories');
       if (resp.data['ok'] == true) {
         if (mounted) {
-          setState(() => _categories = List<dynamic>.from(resp.data['data'] ?? []));
+          setState(
+            () => _categories = List<dynamic>.from(resp.data['data'] ?? []),
+          );
         }
       }
     } catch (e) {
@@ -106,7 +109,11 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
     final stockCtl = TextEditingController(
       text: dish != null ? (dish['stock'] ?? 0).toString() : '0',
     );
-    int? selectedCategoryId = dish != null ? dish['category_id'] : _categories.isNotEmpty ? _categories[0]['id'] : null;
+    int? selectedCategoryId = dish != null
+        ? dish['category_id']
+        : _categories.isNotEmpty
+        ? _categories[0]['id']
+        : null;
     bool isUploading = false;
     bool isCropping = false;
 
@@ -126,7 +133,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
               children: [
                 // 标题栏
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
                       Text(
@@ -165,7 +175,11 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             if (confirm == true) {
                               try {
                                 final data = {'stock': 0};
-                                final resp = await ApiService.updateMerchantDish(dish['id'], data);
+                                final resp =
+                                    await ApiService.updateMerchantDish(
+                                      dish['id'],
+                                      data,
+                                    );
                                 if (resp.data['ok'] == true) {
                                   if (mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -210,12 +224,13 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             setModalState(() => isUploading = true);
                             try {
                               print('=== 开始选择图片 ===');
-                              final XFile? image = await ImagePicker().pickImage(
-                                source: ImageSource.gallery,
-                                imageQuality: 80,
-                                maxWidth: 1920,
-                                maxHeight: 1920,
-                              );
+                              final XFile? image = await ImagePicker()
+                                  .pickImage(
+                                    source: ImageSource.gallery,
+                                    imageQuality: 80,
+                                    maxWidth: 1920,
+                                    maxHeight: 1920,
+                                  );
 
                               print('=== ImagePicker 结果: ${image?.path} ===');
 
@@ -235,7 +250,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                               } else {
                                 croppedFile = await ImageCropper().cropImage(
                                   sourcePath: image.path,
-                                  aspectRatio: const CropAspectRatio(ratioX: 4.0, ratioY: 3.0),
+                                  aspectRatio: const CropAspectRatio(
+                                    ratioX: 4.0,
+                                    ratioY: 3.0,
+                                  ),
                                   uiSettings: [
                                     AndroidUiSettings(
                                       toolbarTitle: '裁剪图片',
@@ -255,26 +273,37 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                                 );
                               }
 
-                              print('=== ImageCropper 结果: ${croppedFile?.path} ===');
+                              print(
+                                '=== ImageCropper 结果: ${croppedFile?.path} ===',
+                              );
 
                               if (!mounted) return;
 
                               // 统一处理上传逻辑
-                              final dynamic fileToProcess = kIsWeb ? image : (croppedFile ?? image);
-                              print('=== 开始上传图片: ${fileToProcess.runtimeType} ===');
+                              final dynamic fileToProcess = kIsWeb
+                                  ? image
+                                  : (croppedFile ?? image);
+                              print(
+                                '=== 开始上传图片: ${fileToProcess.runtimeType} ===',
+                              );
 
                               // 读取文件并转换为 base64
                               final bytes = await fileToProcess.readAsBytes();
                               final base64String = base64Encode(bytes);
-                              final mimeType = fileToProcess.path.endsWith('.png')
+                              final mimeType =
+                                  fileToProcess.path.endsWith('.png')
                                   ? 'image/png'
-                                  : (fileToProcess.path.endsWith('.jpg') || fileToProcess.path.endsWith('.jpeg'))
-                                      ? 'image/jpeg'
-                                      : 'image/jpeg';
+                                  : (fileToProcess.path.endsWith('.jpg') ||
+                                        fileToProcess.path.endsWith('.jpeg'))
+                                  ? 'image/jpeg'
+                                  : 'image/jpeg';
 
-                              final imageData = 'data:$mimeType;base64,$base64String';
+                              final imageData =
+                                  'data:$mimeType;base64,$base64String';
 
-                              print('=== 上传结果（base64）: ${imageData.substring(0, 50)}... ===');
+                              print(
+                                '=== 上传结果（base64）: ${imageData.substring(0, 50)}... ===',
+                              );
                               setModalState(() {
                                 selectedImageUrl = imageData;
                                 imageCtl.text = imageData;
@@ -320,7 +349,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                              borderSide: BorderSide(
+                                color: AppTheme.primaryOrange,
+                                width: 2,
+                              ),
                             ),
                           ),
                         ),
@@ -334,7 +366,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                                 decoration: InputDecoration(
                                   labelText: '价格',
                                   hintText: '请输入价格',
-                                  prefixIcon: const Icon(Icons.attach_money, size: 20),
+                                  prefixIcon: const Icon(
+                                    Icons.attach_money,
+                                    size: 20,
+                                  ),
                                   filled: true,
                                   fillColor: AppTheme.background,
                                   border: OutlineInputBorder(
@@ -347,10 +382,15 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                                   ),
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                                    borderSide: BorderSide(
+                                      color: AppTheme.primaryOrange,
+                                      width: 2,
+                                    ),
                                   ),
                                 ),
-                                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                                keyboardType: TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -359,7 +399,9 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                                 selectedCategoryId: selectedCategoryId,
                                 categories: _categories,
                                 onChanged: (value) {
-                                  setModalState(() => selectedCategoryId = value);
+                                  setModalState(
+                                    () => selectedCategoryId = value,
+                                  );
                                 },
                               ),
                             ),
@@ -385,7 +427,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                              borderSide: BorderSide(
+                                color: AppTheme.primaryOrange,
+                                width: 2,
+                              ),
                             ),
                           ),
                           maxLines: 3,
@@ -397,7 +442,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                           decoration: InputDecoration(
                             labelText: '库存数量',
                             hintText: '请输入库存',
-                            prefixIcon: const Icon(Icons.inventory_2_outlined, size: 20),
+                            prefixIcon: const Icon(
+                              Icons.inventory_2_outlined,
+                              size: 20,
+                            ),
                             filled: true,
                             fillColor: AppTheme.background,
                             border: OutlineInputBorder(
@@ -410,7 +458,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
-                              borderSide: BorderSide(color: AppTheme.primaryOrange, width: 2),
+                              borderSide: BorderSide(
+                                color: AppTheme.primaryOrange,
+                                width: 2,
+                              ),
                             ),
                           ),
                           keyboardType: TextInputType.number,
@@ -613,12 +664,13 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                             )
                           : GridView.builder(
                               padding: const EdgeInsets.all(12),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 0.8,
-                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    childAspectRatio: 0.8,
+                                  ),
                               itemCount: _dishes.length,
                               itemBuilder: (ctx, i) {
                                 final d = _dishes[i] as Map<String, dynamic>;
@@ -640,7 +692,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
   Widget _buildDishCard(Map<String, dynamic> dish) {
     final stock = (dish['stock'] ?? 0) as int;
     final inStock = stock > 0;
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -661,7 +713,8 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                   aspectRatio: 4 / 3,
                   child: Stack(
                     children: [
-                      dish['image'] != null && (dish['image'] as String).isNotEmpty
+                      dish['image'] != null &&
+                              (dish['image'] as String).isNotEmpty
                           ? AdaptiveImage(
                               url: AppConfig.getImageUrl(dish['image'], kIsWeb),
                               width: double.infinity,
@@ -685,7 +738,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                           top: 8,
                           left: 8,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppTheme.errorRed,
                               borderRadius: BorderRadius.circular(4),
@@ -739,7 +795,9 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                         '库存: $stock',
                         style: TextStyle(
                           fontSize: AppTheme.fontSizeSmall,
-                          color: inStock ? AppTheme.textSecondary : AppTheme.errorRed,
+                          color: inStock
+                              ? AppTheme.textSecondary
+                              : AppTheme.errorRed,
                         ),
                       ),
                     ],
@@ -777,11 +835,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
           isExpanded: true,
           hint: Row(
             children: [
-              Icon(
-                Icons.category,
-                color: AppTheme.textSecondary,
-                size: 20,
-              ),
+              Icon(Icons.category, color: AppTheme.textSecondary, size: 20),
               const SizedBox(width: 12),
               Text(
                 '选择菜品分类',
@@ -792,22 +846,26 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
               ),
             ],
           ),
-          icon: const Icon(Icons.arrow_drop_down, color: AppTheme.textSecondary),
+          icon: const Icon(
+            Icons.arrow_drop_down,
+            color: AppTheme.textSecondary,
+          ),
           dropdownColor: Colors.white,
           items: categories
               .where((cat) => (cat['name'] as String?)?.trim() != '热销')
               .map<DropdownMenuItem<int>>((category) {
-            return DropdownMenuItem<int>(
-              value: category['id'] as int,
-              child: Text(
-                category['name'] ?? '',
-                style: TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: AppTheme.fontSizeMedium,
-                ),
-              ),
-            );
-          }).toList(),
+                return DropdownMenuItem<int>(
+                  value: category['id'] as int,
+                  child: Text(
+                    category['name'] ?? '',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: AppTheme.fontSizeMedium,
+                    ),
+                  ),
+                );
+              })
+              .toList(),
           onChanged: onChanged,
         ),
       ),
@@ -825,10 +883,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       decoration: BoxDecoration(
         color: AppTheme.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.border,
-          width: 1,
-        ),
+        border: Border.all(color: AppTheme.border, width: 1),
       ),
       child: Stack(
         children: [
@@ -885,11 +940,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                     color: Colors.black.withOpacity(0.6),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                  child: const Icon(Icons.close, color: Colors.white, size: 20),
                 ),
               ),
             ),
@@ -924,10 +975,12 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
               _buildCategoryChip(null, '全部'),
               ..._categories
                   .where((cat) => (cat['name'] as String?)?.trim() != '热销')
-                  .map((cat) => _buildCategoryChip(
-                        cat['id'] as int,
-                        cat['name'] as String,
-                      )),
+                  .map(
+                    (cat) => _buildCategoryChip(
+                      cat['id'] as int,
+                      cat['name'] as String,
+                    ),
+                  ),
             ],
           ),
         ),
@@ -983,9 +1036,7 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: AppTheme.surface,
-        border: Border(
-          bottom: BorderSide(color: AppTheme.border),
-        ),
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1012,7 +1063,10 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                   _load();
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppTheme.primaryOrange
@@ -1025,15 +1079,21 @@ class _MerchantDishesPageState extends State<MerchantDishesPage> {
                       Icon(
                         opt['icon'] as IconData,
                         size: 14,
-                        color: isSelected ? Colors.white : AppTheme.textSecondary,
+                        color: isSelected
+                            ? Colors.white
+                            : AppTheme.textSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         opt['label'] as String,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : AppTheme.textSecondary,
+                          color: isSelected
+                              ? Colors.white
+                              : AppTheme.textSecondary,
                           fontSize: AppTheme.fontSizeSmall,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                         ),
                       ),
                       if (isSelected) ...[

@@ -48,40 +48,51 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
     try {
       final sortOrder = _sortDesc ? 'desc' : 'asc';
       final dishProvider = Provider.of<DishProvider>(context, listen: false);
-      final resp = await ApiService.dio.get('/dishes', queryParameters: {
-        if (_kw.isNotEmpty) 'kw': _kw,
-        if (_selectedCategoryId != null) 'categoryId': _selectedCategoryId,
-        'sortBy': _sortBy,
-        'sortOrder': sortOrder,
-      });
+      final resp = await ApiService.dio.get(
+        '/dishes',
+        queryParameters: {
+          if (_kw.isNotEmpty) 'kw': _kw,
+          if (_selectedCategoryId != null) 'categoryId': _selectedCategoryId,
+          'sortBy': _sortBy,
+          'sortOrder': sortOrder,
+        },
+      );
       if (resp.data['ok'] == true) {
         if (!mounted) return;
         setState(() {
           _dishes = List<DishModel>.from(
             (resp.data['data'] as List).map((d) => DishModel.fromJson(d)),
           );
-          
+
           // 客户端排序
           if (_sortBy == 'create_time') {
             _dishes.sort((a, b) {
               final aTime = a.createTime ?? '';
               final bTime = b.createTime ?? '';
-              return _sortDesc ? bTime.compareTo(aTime) : aTime.compareTo(bTime);
+              return _sortDesc
+                  ? bTime.compareTo(aTime)
+                  : aTime.compareTo(bTime);
             });
           } else if (_sortBy == 'price') {
             _dishes.sort((a, b) {
-              return _sortDesc ? b.priceValue.compareTo(a.priceValue) : a.priceValue.compareTo(b.priceValue);
+              return _sortDesc
+                  ? b.priceValue.compareTo(a.priceValue)
+                  : a.priceValue.compareTo(b.priceValue);
             });
           } else if (_sortBy == 'sales') {
             _dishes.sort((a, b) {
-              return _sortDesc ? b.sales.compareTo(a.sales) : a.sales.compareTo(b.sales);
+              return _sortDesc
+                  ? b.sales.compareTo(a.sales)
+                  : a.sales.compareTo(b.sales);
             });
           } else if (_sortBy == 'stock') {
             _dishes.sort((a, b) {
-              return _sortDesc ? b.stock.compareTo(a.stock) : a.stock.compareTo(b.stock);
+              return _sortDesc
+                  ? b.stock.compareTo(a.stock)
+                  : a.stock.compareTo(b.stock);
             });
           }
-          
+
           _loading = false;
         });
       } else {
@@ -93,9 +104,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
       }
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('加载失败: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('加载失败: $e')));
       setState(() => _loading = false);
     }
   }
@@ -105,7 +116,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
       final resp = await ApiService.dio.get('/categories');
       if (resp.data['ok'] == true) {
         if (mounted) {
-          setState(() => _categories = List<dynamic>.from(resp.data['data'] ?? []));
+          setState(
+            () => _categories = List<dynamic>.from(resp.data['data'] ?? []),
+          );
         }
       }
     } catch (e) {
@@ -122,7 +135,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(newStatus == 1 ? '菜品已上架' : '菜品已下架'),
-          backgroundColor: newStatus == 1 ? AppTheme.successGreen : AppTheme.warningYellow,
+          backgroundColor: newStatus == 1
+              ? AppTheme.successGreen
+              : AppTheme.warningYellow,
         ),
       );
       _load();
@@ -153,16 +168,16 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
       try {
         await ApiService.deleteDish(dish.id);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('已删除')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('已删除')));
           _load();
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('删除失败: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('删除失败: $e')));
         }
       }
     }
@@ -184,7 +199,10 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
             onChanged: (v) {
               _kw = v.trim();
               if (_debounce?.isActive ?? false) _debounce!.cancel();
-              _debounce = Timer(const Duration(milliseconds: 300), () => _load());
+              _debounce = Timer(
+                const Duration(milliseconds: 300),
+                () => _load(),
+              );
             },
           ),
         ),
@@ -192,10 +210,7 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
         foregroundColor: AppTheme.textPrimary,
         elevation: 0,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _load,
-          ),
+          IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
         ],
       ),
       backgroundColor: AppTheme.background,
@@ -215,24 +230,25 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                       onRefresh: _load,
                       child: _dishes.isEmpty
                           ? ListView(
-                                  children: const [
-                                    SizedBox(height: 200),
-                                    Center(child: Text('暂无菜品')),
-                                  ],
-                                )
+                              children: const [
+                                SizedBox(height: 200),
+                                Center(child: Text('暂无菜品')),
+                              ],
+                            )
                           : GridView.builder(
-                                  padding: const EdgeInsets.all(12),
-                                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              padding: const EdgeInsets.all(12),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 10,
                                     mainAxisSpacing: 10,
                                     childAspectRatio: 0.78,
                                   ),
-                                  itemCount: _dishes.length,
-                                  itemBuilder: (ctx, i) {
-                                    return _buildDishCard(_dishes[i]);
-                                  },
-                                ),
+                              itemCount: _dishes.length,
+                              itemBuilder: (ctx, i) {
+                                return _buildDishCard(_dishes[i]);
+                              },
+                            ),
                     ),
             ),
           ],
@@ -288,7 +304,10 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                           top: 8,
                           left: 8,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppTheme.errorRed,
                               borderRadius: BorderRadius.circular(4),
@@ -342,7 +361,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                         '库存:${dish.stock}',
                         style: TextStyle(
                           fontSize: 10,
-                          color: inStock ? AppTheme.textSecondary : AppTheme.errorRed,
+                          color: inStock
+                              ? AppTheme.textSecondary
+                              : AppTheme.errorRed,
                         ),
                       ),
                     ],
@@ -362,7 +383,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                             child: Text(
                               dish.status == 1 ? '下架' : '上架',
                               style: TextStyle(
-                                color: dish.status == 1 ? AppTheme.errorRed : AppTheme.successGreen,
+                                color: dish.status == 1
+                                    ? AppTheme.errorRed
+                                    : AppTheme.successGreen,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -417,10 +440,12 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
               _buildCategoryChip(null, '全部'),
               ..._categories
                   .where((cat) => (cat['name'] as String?)?.trim() != '热销')
-                  .map((cat) => _buildCategoryChip(
-                        cat['id'] as int,
-                        cat['name'] as String,
-                      )),
+                  .map(
+                    (cat) => _buildCategoryChip(
+                      cat['id'] as int,
+                      cat['name'] as String,
+                    ),
+                  ),
             ],
           ),
         ),
@@ -442,7 +467,9 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryOrange.withOpacity(0.15) : AppTheme.surface,
+            color: isSelected
+                ? AppTheme.primaryOrange.withOpacity(0.15)
+                : AppTheme.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isSelected ? AppTheme.primaryOrange : AppTheme.border,
@@ -501,9 +528,14 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                   _load();
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.primaryOrange : AppTheme.background,
+                    color: isSelected
+                        ? AppTheme.primaryOrange
+                        : AppTheme.background,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
@@ -512,15 +544,21 @@ class _DishesManagementPageState extends State<DishesManagementPage> {
                       Icon(
                         opt['icon'] as IconData,
                         size: 14,
-                        color: isSelected ? Colors.white : AppTheme.textSecondary,
+                        color: isSelected
+                            ? Colors.white
+                            : AppTheme.textSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         opt['label'] as String,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : AppTheme.textSecondary,
+                          color: isSelected
+                              ? Colors.white
+                              : AppTheme.textSecondary,
                           fontSize: AppTheme.fontSizeSmall,
-                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                          fontWeight: isSelected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
                         ),
                       ),
                       if (isSelected) ...[

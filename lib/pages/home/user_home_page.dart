@@ -24,7 +24,6 @@ class _UserHomePageState extends State<UserHomePage> {
   String? _sortBy = null;
   bool _sortDesc = true;
   Timer? _debounce;
-  
 
   @override
   void initState() {
@@ -57,7 +56,7 @@ class _UserHomePageState extends State<UserHomePage> {
         List<DishModel> allDishes = List<DishModel>.from(
           (resp.data['data'] as List).map((d) => DishModel.fromJson(d)),
         );
-        
+
         // 客户端排序
         if (_sortBy == 'create_time') {
           allDishes.sort((a, b) {
@@ -67,14 +66,18 @@ class _UserHomePageState extends State<UserHomePage> {
           });
         } else if (_sortBy == 'price') {
           allDishes.sort((a, b) {
-            return _sortDesc ? b.priceValue.compareTo(a.priceValue) : a.priceValue.compareTo(b.priceValue);
+            return _sortDesc
+                ? b.priceValue.compareTo(a.priceValue)
+                : a.priceValue.compareTo(b.priceValue);
           });
         } else if (_sortBy == 'sales') {
           allDishes.sort((a, b) {
-            return _sortDesc ? b.sales.compareTo(a.sales) : a.sales.compareTo(b.sales);
+            return _sortDesc
+                ? b.sales.compareTo(a.sales)
+                : a.sales.compareTo(b.sales);
           });
         }
-        
+
         setState(() => _dishes = allDishes);
       } else {
         if (!mounted) return;
@@ -84,9 +87,9 @@ class _UserHomePageState extends State<UserHomePage> {
       }
     } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('加载失败: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('加载失败: $e')));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -97,7 +100,9 @@ class _UserHomePageState extends State<UserHomePage> {
       final resp = await ApiService.dio.get('/categories');
       if (resp.data['ok'] == true) {
         if (mounted) {
-          setState(() => _categories = List<dynamic>.from(resp.data['data'] ?? []));
+          setState(
+            () => _categories = List<dynamic>.from(resp.data['data'] ?? []),
+          );
         }
       }
     } catch (e) {
@@ -120,7 +125,10 @@ class _UserHomePageState extends State<UserHomePage> {
             onChanged: (v) {
               _kw = v.trim();
               if (_debounce?.isActive ?? false) _debounce!.cancel();
-              _debounce = Timer(const Duration(milliseconds: 300), () => _load());
+              _debounce = Timer(
+                const Duration(milliseconds: 300),
+                () => _load(),
+              );
             },
           ),
         ),
@@ -152,12 +160,13 @@ class _UserHomePageState extends State<UserHomePage> {
                             )
                           : GridView.builder(
                               padding: const EdgeInsets.all(12),
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                                childAspectRatio: 0.75,
-                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    childAspectRatio: 0.75,
+                                  ),
                               itemCount: _dishes.length,
                               itemBuilder: (ctx, i) {
                                 return _buildDishCard(_dishes[i]);
@@ -229,7 +238,10 @@ class _UserHomePageState extends State<UserHomePage> {
                           top: 8,
                           left: 8,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppTheme.errorRed,
                               borderRadius: BorderRadius.circular(4),
@@ -295,9 +307,7 @@ class _UserHomePageState extends State<UserHomePage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: inStock
-                          ? () => _showOrderModal(dish)
-                          : null,
+                      onPressed: inStock ? () => _showOrderModal(dish) : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryOrange,
                         foregroundColor: Colors.white,
@@ -349,10 +359,12 @@ class _UserHomePageState extends State<UserHomePage> {
               _buildCategoryChip(null, '全部'),
               ..._categories
                   .where((cat) => (cat['name'] as String?)?.trim() != '热销')
-                  .map((cat) => _buildCategoryChip(
-                        cat['id'] as int,
-                        cat['name'] as String,
-                      )),
+                  .map(
+                    (cat) => _buildCategoryChip(
+                      cat['id'] as int,
+                      cat['name'] as String,
+                    ),
+                  ),
             ],
           ),
         ),
@@ -374,7 +386,9 @@ class _UserHomePageState extends State<UserHomePage> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryOrange.withOpacity(0.15) : AppTheme.surface,
+            color: isSelected
+                ? AppTheme.primaryOrange.withOpacity(0.15)
+                : AppTheme.surface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: isSelected ? AppTheme.primaryOrange : AppTheme.border,
@@ -429,9 +443,14 @@ class _UserHomePageState extends State<UserHomePage> {
                     _load();
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppTheme.primaryOrange : AppTheme.background,
+                      color: isSelected
+                          ? AppTheme.primaryOrange
+                          : AppTheme.background,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
@@ -441,7 +460,9 @@ class _UserHomePageState extends State<UserHomePage> {
                         Icon(
                           opt['icon'] as IconData,
                           size: 14,
-                          color: isSelected ? Colors.white : AppTheme.textSecondary,
+                          color: isSelected
+                              ? Colors.white
+                              : AppTheme.textSecondary,
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -449,16 +470,22 @@ class _UserHomePageState extends State<UserHomePage> {
                             opt['label'] as String,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: isSelected ? Colors.white : AppTheme.textSecondary,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppTheme.textSecondary,
                               fontSize: AppTheme.fontSizeSmall,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ),
                         ),
                         if (isSelected) ...[
                           const SizedBox(width: 4),
                           Icon(
-                            _sortDesc ? Icons.arrow_downward : Icons.arrow_upward,
+                            _sortDesc
+                                ? Icons.arrow_downward
+                                : Icons.arrow_upward,
                             size: 12,
                             color: Colors.white,
                           ),

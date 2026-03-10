@@ -64,10 +64,7 @@ class UploadService {
 
     final bytes = await file.readAsBytes();
     final formData = FormData.fromMap({
-      'file': MultipartFile.fromBytes(
-        bytes,
-        filename: file.name,
-      ),
+      'file': MultipartFile.fromBytes(bytes, filename: file.name),
       'type': type,
     });
 
@@ -75,17 +72,17 @@ class UploadService {
   }
 
   /// 上传 CroppedFile（仅移动端）
-  static Future<String> _uploadCroppedFile(CroppedFile file, String type) async {
+  static Future<String> _uploadCroppedFile(
+    CroppedFile file,
+    String type,
+  ) async {
     print('=== 上传 CroppedFile: ${file.path} ===');
 
     final bytes = await file.readAsBytes();
     final filename = file.path.split('/').last;
 
     final formData = FormData.fromMap({
-      'file': MultipartFile.fromBytes(
-        bytes,
-        filename: filename,
-      ),
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
       'type': type,
     });
 
@@ -118,11 +115,7 @@ class UploadService {
       final Response response = await ApiService.dio.post(
         '/upload',
         data: formData,
-        options: Options(
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        ),
+        options: Options(headers: {'Content-Type': 'multipart/form-data'}),
       );
 
       print('响应状态码: ${response.statusCode}');
@@ -157,10 +150,7 @@ class UploadService {
     final String fileName = image.name;
 
     final FormData formData = FormData.fromMap({
-      'file': await MultipartFile.fromFile(
-        file.path,
-        filename: fileName,
-      ),
+      'file': await MultipartFile.fromFile(file.path, filename: fileName),
       'type': type,
     });
 
@@ -168,11 +158,7 @@ class UploadService {
       final Response response = await ApiService.dio.post(
         '/upload',
         data: formData,
-        options: Options(
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-        ),
+        options: Options(headers: {'Content-Type': 'multipart/form-data'}),
       );
 
       if (response.data['ok'] == true) {

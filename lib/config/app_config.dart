@@ -11,7 +11,7 @@
 class AppConfig {
   /// 局域网 IP 地址（用于移动端/桌面端连接后端）
   /// 只需要修改这一个地方！
-  static String localIp = '192.168.1.11';
+  static String localIp = '172.20.10.2';
 
   /// 后端端口
   static const int backendPort = 3000;

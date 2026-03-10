@@ -17,7 +17,7 @@ class OrdersListPage extends StatefulWidget {
 class _OrdersListPageState extends State<OrdersListPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  
+
   List<OrderModel> _orders = [];
   bool _loading = true;
   String? _errorMessage;
@@ -87,18 +87,27 @@ class _OrdersListPageState extends State<OrdersListPage>
       final resp = await ApiService.cancelOrder(orderId);
       if (resp.data['ok'] == true && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('订单已取消'), backgroundColor: AppTheme.successGreen),
+          const SnackBar(
+            content: Text('订单已取消'),
+            backgroundColor: AppTheme.successGreen,
+          ),
         );
         _loadOrders();
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(resp.data['error']?.toString() ?? '取消失败'), backgroundColor: AppTheme.errorRed),
+          SnackBar(
+            content: Text(resp.data['error']?.toString() ?? '取消失败'),
+            backgroundColor: AppTheme.errorRed,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('取消失败: $e'), backgroundColor: AppTheme.errorRed),
+          SnackBar(
+            content: Text('取消失败: $e'),
+            backgroundColor: AppTheme.errorRed,
+          ),
         );
       }
     }
@@ -154,7 +163,10 @@ class _OrdersListPageState extends State<OrdersListPage>
             Tab(text: '已完成'),
             Tab(text: '已取消'),
           ],
-          labelStyle: const TextStyle(fontSize: AppTheme.fontSizeCaption, fontWeight: FontWeight.w600),
+          labelStyle: const TextStyle(
+            fontSize: AppTheme.fontSizeCaption,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       body: TabBarView(
@@ -196,11 +208,7 @@ class _OrdersListPageState extends State<OrdersListPage>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 80,
-              color: AppTheme.errorRed,
-            ),
+            const Icon(Icons.error_outline, size: 80, color: AppTheme.errorRed),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
@@ -211,15 +219,12 @@ class _OrdersListPageState extends State<OrdersListPage>
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: _loadOrders,
-              child: const Text('重试'),
-            ),
+            ElevatedButton(onPressed: _loadOrders, child: const Text('重试')),
           ],
         ),
       );
     }
-    
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -241,7 +246,10 @@ class _OrdersListPageState extends State<OrdersListPage>
           const SizedBox(height: 8),
           const Text(
             '快去下单美食吧',
-            style: TextStyle(fontSize: AppTheme.fontSizeMedium, color: AppTheme.textDisabled),
+            style: TextStyle(
+              fontSize: AppTheme.fontSizeMedium,
+              color: AppTheme.textDisabled,
+            ),
           ),
           const SizedBox(height: 24),
           ElevatedButton(
@@ -336,23 +344,31 @@ class _OrdersListPageState extends State<OrdersListPage>
                                 height: 40,
                                 decoration: BoxDecoration(
                                   color: AppTheme.background,
-                                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                                  borderRadius: BorderRadius.circular(
+                                    AppTheme.radiusSmall,
+                                  ),
                                   border: Border.all(color: AppTheme.border),
                                 ),
-                                child: order.items[i].dish != null &&
-                                       order.items[i].dish!.displayImage.isNotEmpty
+                                child:
+                                    order.items[i].dish != null &&
+                                        order
+                                            .items[i]
+                                            .dish!
+                                            .displayImage
+                                            .isNotEmpty
                                     ? Image.network(
                                         order.items[i].dish!.displayImage,
                                         fit: BoxFit.cover,
                                         width: double.infinity,
                                         height: double.infinity,
-                                        errorBuilder: (context, error, stackTrace) {
-                                          return const Icon(
-                                            Icons.restaurant,
-                                            size: 20,
-                                            color: AppTheme.textSecondary,
-                                          );
-                                        },
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons.restaurant,
+                                                size: 20,
+                                                color: AppTheme.textSecondary,
+                                              );
+                                            },
                                       )
                                     : const Icon(
                                         Icons.restaurant,
@@ -423,7 +439,9 @@ class _OrdersListPageState extends State<OrdersListPage>
                                   Navigator.pop(ctx, true);
                                   await _cancelOrder(order.id);
                                 },
-                                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.errorRed),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.errorRed,
+                                ),
                                 child: const Text('确认取消'),
                               ),
                             ],
@@ -465,7 +483,10 @@ class _OrdersListPageState extends State<OrdersListPage>
                       ),
                       child: const Text(
                         '去支付',
-                        style: TextStyle(fontSize: AppTheme.fontSizeSmall, color: Colors.white),
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeSmall,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ] else if (order.status == 'completed') ...[
@@ -504,7 +525,10 @@ class _OrdersListPageState extends State<OrdersListPage>
                       ),
                       child: const Text(
                         '去评价',
-                        style: TextStyle(fontSize: AppTheme.fontSizeSmall, color: Colors.white),
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSizeSmall,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ] else if (order.status == 'cancelled') ...[

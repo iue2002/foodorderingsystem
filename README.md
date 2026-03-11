@@ -234,9 +234,9 @@ GoRouter(
 
 ## 👨‍💻 作者
 
-**作者**：[你的名字]
+**作者**：mamateli
 **学校**：河北大学
-**专业**：计算机科学与技术
+**专业**：软件工程
 
 ## 🙏 致谢
 
@@ -244,9 +244,9 @@ GoRouter(
 
 ## 📞 联系方式
 
-- 邮箱：your.email@example.com
-- GitHub：[你的GitHub主页](https://github.com/yourusername)
-- 个人博客：[你的博客链接](https://yourblog.com)
+- 邮箱：212985006@qq.com
+- GitHub：[GitHub主页](https://github.com/iue2002)
+- 个人博客：[博客链接](http://121.89.92.255/)
 
 ---
 
